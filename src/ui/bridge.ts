@@ -1,0 +1,134 @@
+import { buildStampSpec } from "../annotations/specs";
+import { nextFocusIndex } from "../annotations/layout";
+import { runQuickCheck } from "../plugin/quick-check";
+import {
+  isPluginToUiMessage,
+  isUiToPluginMessage,
+  wrapForFigma,
+  type PluginToUiMessage,
+  type UiToPluginMessage,
+} from "../shared/messages";
+import type { SelectionSnapshot } from "../shared/selection";
+import type { ThemeName } from "../tokens/palette";
+import { MOCK_SELECTION } from "./mock";
+
+export type BridgeListener = (message: PluginToUiMessage) => void;
+
+export type CanvasBridge = {
+  mode: "figma" | "preview";
+  post: (message: UiToPluginMessage) => void;
+  subscribe: (listener: BridgeListener) => () => void;
+};
+
+function isFigmaRuntime(): boolean {
+  try {
+    return window.parent !== window;
+  } catch {
+    return false;
+  }
+}
+
+function createFigmaBridge(): CanvasBridge {
+  const listeners = new Set<BridgeListener>();
+
+  window.addEventListener("message", (event: MessageEvent) => {
+    const payload = event.data?.pluginMessage ?? event.data;
+    if (isPluginToUiMessage(payload)) {
+      listeners.forEach((listener) => listener(payload));
+    }
+  });
+
+  return {
+    mode: "figma",
+    post(message) {
+      parent.postMessage(wrapForFigma(message), "*");
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
+
+function createPreviewBridge(): CanvasBridge {
+  const listeners = new Set<BridgeListener>();
+  let theme: ThemeName = "light";
+  let selection: SelectionSnapshot = structuredClone(MOCK_SELECTION);
+  const inserted: string[] = [];
+
+  const emit = (message: PluginToUiMessage) => {
+    listeners.forEach((listener) => listener(message));
+  };
+
+  return {
+    mode: "preview",
+    post(message) {
+      if (!isUiToPluginMessage(message)) {
+        emit({ type: "error", message: "Preview bridge received an unknown message." });
+        return;
+      }
+
+      switch (message.type) {
+        case "ui-ready": {
+          emit({ type: "plugin-ready", selection, theme });
+          break;
+        }
+        case "request-selection": {
+          emit({ type: "selection-changed", selection });
+          break;
+        }
+        case "insert-stamp": {
+          const spec = buildStampSpec(message.payload, {
+            nextFocusIndex: selection.nextFocusIndex,
+            existingFocusNames: inserted,
+          });
+          inserted.push(spec.name);
+          selection = {
+            ...selection,
+            nextFocusIndex: nextFocusIndex(inserted),
+          };
+          emit({
+            type: "stamp-inserted",
+            kind: spec.kind,
+            name: spec.name,
+            nextFocusIndex: selection.nextFocusIndex,
+          });
+          emit({
+            type: "status",
+            message: `Preview inserted ${spec.name}. In Figma this lands on the Practa11y Annotations layer.`,
+          });
+          window.dispatchEvent(
+            new CustomEvent("practa11y-preview-stamp", {
+              detail: spec,
+            }),
+          );
+          break;
+        }
+        case "run-quick-check": {
+          const findings = runQuickCheck(selection);
+          emit({ type: "quick-check-result", findings });
+          emit({
+            type: "status",
+            message: `Quick Check finished with ${findings.length} finding${findings.length === 1 ? "" : "s"}.`,
+          });
+          break;
+        }
+        case "set-theme": {
+          theme = message.theme;
+          break;
+        }
+        case "resize":
+        case "close":
+          break;
+      }
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
+
+export function createBridge(): CanvasBridge {
+  return isFigmaRuntime() ? createFigmaBridge() : createPreviewBridge();
+}
