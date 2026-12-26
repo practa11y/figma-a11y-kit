@@ -1,0 +1,690 @@
+import { evaluateContrast, formatRatio } from "../rules/contrast";
+import { apcaLc, formatApca } from "../rules/apca";
+import { searchCatalog, type WcagLevel } from "../rules/catalog";
+import { checkTargetSize } from "../rules/target-size";
+import { validateHeadingOrder } from "../rules/headings";
+import type {
+  FocusKeyNote,
+  HeadingStampLevel,
+  LandmarkRole,
+  LivePoliteness,
+  MediaKind,
+  PluginToUiMessage,
+  StampRequest,
+} from "../shared/messages";
+import type { SelectionSnapshot } from "../shared/selection";
+import type { StampKind } from "../rules/catalog";
+import type { StampSpec } from "../annotations/types";
+import type { ThemeName } from "../tokens/palette";
+import { createBridge } from "./bridge";
+
+type TabId = "annotate" | "rules" | "check";
+
+const FAMILIES: Array<{ kind: StampKind; label: string; hint: string }> = [
+  { kind: "landmark", label: "Region pins", hint: "Landmarks and page regions" },
+  { kind: "heading", label: "Outline marks", hint: "H1–H6 with sequence checks" },
+  { kind: "focus", label: "Path numbers", hint: "Focus order and key notes" },
+  { kind: "speech", label: "Voice cards", hint: "Name, role, state, live regions" },
+  { kind: "media", label: "Media notes", hint: "Alt text, decorative, captions" },
+  { kind: "target", label: "Hit areas", hint: "24×24 AA and 44×44 AAA" },
+  { kind: "contrast", label: "Contrast seals", hint: "Measured ratio and pass/fail" },
+];
+
+const LANDMARKS: LandmarkRole[] = ["header", "nav", "main", "aside", "footer", "search", "section", "form"];
+const HEADINGS: HeadingStampLevel[] = ["H1", "H2", "H3", "H4", "H5", "H6"];
+const KEYS: FocusKeyNote[] = ["Tab", "Shift+Tab", "Arrow", "Escape", "Enter"];
+const LIVES: LivePoliteness[] = ["off", "polite", "assertive"];
+const MEDIA: MediaKind[] = ["informative", "decorative", "complex", "captions"];
+
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  props: Record<string, string> = {},
+  children: Array<Node | string> = [],
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key === "class") {
+      node.className = value;
+    } else if (key === "text") {
+      node.textContent = value;
+    } else {
+      node.setAttribute(key, value);
+    }
+  }
+  for (const child of children) {
+    node.append(child);
+  }
+  return node;
+}
+
+function optionList(values: string[], selected?: string): HTMLOptionElement[] {
+  return values.map((value) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = value;
+    option.selected = value === selected;
+    return option;
+  });
+}
+
+export function startApp(root: HTMLElement): void {
+  const bridge = createBridge();
+  let theme: ThemeName = "light";
+  let tab: TabId = "annotate";
+  let family: StampKind = "landmark";
+  let selection: SelectionSnapshot | null = null;
+  let status = "Ready. Choose a stamp family or look up a WCAG 2.2 criterion.";
+  let findings: Array<{ id: string; title: string; status: "pass" | "fail" | "info"; detail: string }> = [];
+  let previewStamps: StampSpec[] = [];
+  let ruleQuery = "";
+  let ruleLevel: WcagLevel | "all" = "all";
+
+  const form = {
+    landmarkRole: "main" as LandmarkRole,
+    landmarkLabel: "Main content",
+    headingLevel: "H1" as HeadingStampLevel,
+    headingText: "Order summary",
+    headingOutline: "H1",
+    focusKey: "Tab" as FocusKeyNote,
+    focusNote: "Primary action",
+    speechName: "Pay now",
+    speechRole: "button",
+    speechState: "enabled",
+    speechLive: "off" as LivePoliteness,
+    mediaKind: "informative" as MediaKind,
+    mediaAlt: "Checkout illustration showing a confirmed order",
+    targetWidth: "128",
+    targetHeight: "40",
+    dragNote: "Use the Pay now button; no drag is required.",
+    fg: "#10202B",
+    bg: "#F3F6F7",
+    sample: "Body text on paper",
+    checkFg: "#10202B",
+    checkBg: "#FFFFFF",
+    checkW: "24",
+    checkH: "24",
+    checkHeadings: "H1, H2, H3",
+  };
+
+  document.documentElement.dataset.theme = theme;
+
+  const setStatus = (message: string) => {
+    status = message;
+    const live = root.querySelector("#status");
+    if (live) {
+      live.textContent = message;
+    }
+  };
+
+  const applyTheme = (next: ThemeName) => {
+    theme = next;
+    document.documentElement.dataset.theme = next;
+    bridge.post({ type: "set-theme", theme: next });
+  };
+
+  const selectedNode = () => selection?.nodes[0];
+
+  const hydrateFromSelection = () => {
+    const node = selectedNode();
+    if (!node) {
+      return;
+    }
+    form.targetWidth = String(Math.round(node.width));
+    form.targetHeight = String(Math.round(node.height));
+    form.checkW = form.targetWidth;
+    form.checkH = form.targetHeight;
+    if (node.fill) {
+      form.fg = node.fill;
+      form.checkFg = node.fill;
+    }
+    if (node.background) {
+      form.bg = node.background;
+      form.checkBg = node.background;
+    }
+    if (node.characters) {
+      form.headingText = node.characters;
+      form.speechName = node.characters;
+    } else {
+      form.speechName = node.name;
+    }
+  };
+
+  const buildRequest = (): StampRequest => {
+    switch (family) {
+      case "landmark":
+        return { kind: "landmark", role: form.landmarkRole, label: form.landmarkLabel };
+      case "heading":
+        return {
+          kind: "heading",
+          level: form.headingLevel,
+          text: form.headingText,
+          outline: form.headingOutline.split(/[,\s→]+/).filter(Boolean),
+        };
+      case "focus":
+        return { kind: "focus", keyNote: form.focusKey, note: form.focusNote };
+      case "speech":
+        return {
+          kind: "speech",
+          accessibleName: form.speechName,
+          role: form.speechRole,
+          state: form.speechState,
+          live: form.speechLive,
+        };
+      case "media":
+        return { kind: "media", mediaKind: form.mediaKind, altText: form.mediaAlt };
+      case "target":
+        return {
+          kind: "target",
+          width: Number(form.targetWidth),
+          height: Number(form.targetHeight),
+          draggingAlternative: form.dragNote,
+        };
+      case "contrast":
+        return {
+          kind: "contrast",
+          foreground: form.fg,
+          background: form.bg,
+          sampleLabel: form.sample,
+        };
+    }
+  };
+
+  const renderAnnotate = (): HTMLElement => {
+    const panel = el("section", { id: "panel-annotate", role: "tabpanel", "aria-labelledby": "tab-annotate" });
+    panel.append(el("p", { class: "muted", text: "Stamps are created on a dedicated Practa11y Annotations layer. Source frames are never rewritten." }));
+
+    const grid = el("div", { class: "family-grid", role: "group", "aria-label": "Stamp families" });
+    for (const item of FAMILIES) {
+      const button = el("button", {
+        class: "family",
+        type: "button",
+        id: `family-${item.kind}`,
+        "aria-pressed": item.kind === family ? "true" : "false",
+      });
+      button.append(el("strong", { text: item.label }), el("div", { class: "muted", text: item.hint }));
+      button.addEventListener("click", () => {
+        family = item.kind;
+        render();
+      });
+      grid.append(button);
+    }
+    panel.append(grid);
+
+    const fields = el("div");
+    if (family === "landmark") {
+      fields.append(
+        fieldSelect("Region role", LANDMARKS, form.landmarkRole, (value) => {
+          form.landmarkRole = value as LandmarkRole;
+        }),
+        fieldInput("Accessible name", form.landmarkLabel, (value) => {
+          form.landmarkLabel = value;
+        }),
+      );
+    } else if (family === "heading") {
+      fields.append(
+        fieldSelect("Heading level", HEADINGS, form.headingLevel, (value) => {
+          form.headingLevel = value as HeadingStampLevel;
+        }),
+        fieldInput("Heading text", form.headingText, (value) => {
+          form.headingText = value;
+        }),
+        fieldInput("Outline so far (H1 H2 H3)", form.headingOutline, (value) => {
+          form.headingOutline = value;
+        }),
+      );
+    } else if (family === "focus") {
+      fields.append(
+        fieldSelect("Key note", KEYS, form.focusKey, (value) => {
+          form.focusKey = value as FocusKeyNote;
+        }),
+        fieldInput("What happens here", form.focusNote, (value) => {
+          form.focusNote = value;
+        }),
+      );
+    } else if (family === "speech") {
+      fields.append(
+        fieldInput("Accessible name", form.speechName, (value) => {
+          form.speechName = value;
+        }),
+        fieldInput("Role", form.speechRole, (value) => {
+          form.speechRole = value;
+        }),
+        fieldInput("State", form.speechState, (value) => {
+          form.speechState = value;
+        }),
+        fieldSelect("aria-live", LIVES, form.speechLive, (value) => {
+          form.speechLive = value as LivePoliteness;
+        }),
+      );
+    } else if (family === "media") {
+      fields.append(
+        fieldSelect("Media kind", MEDIA, form.mediaKind, (value) => {
+          form.mediaKind = value as MediaKind;
+        }),
+        fieldArea("Alt text or transcript note", form.mediaAlt, (value) => {
+          form.mediaAlt = value;
+        }),
+      );
+    } else if (family === "target") {
+      fields.append(
+        fieldInput("Width (px)", form.targetWidth, (value) => {
+          form.targetWidth = value;
+        }),
+        fieldInput("Height (px)", form.targetHeight, (value) => {
+          form.targetHeight = value;
+        }),
+        fieldArea("Dragging alternative", form.dragNote, (value) => {
+          form.dragNote = value;
+        }),
+      );
+    } else {
+      fields.append(
+        fieldInput("Foreground", form.fg, (value) => {
+          form.fg = value;
+        }),
+        fieldInput("Background", form.bg, (value) => {
+          form.bg = value;
+        }),
+        fieldInput("Sample label", form.sample, (value) => {
+          form.sample = value;
+        }),
+      );
+    }
+    panel.append(fields);
+
+    const insert = el("button", { class: "primary", type: "button", id: "insert-stamp", text: "Insert stamp" });
+    insert.addEventListener("click", () => {
+      if (selection && !selection.canMutateCanvas) {
+        setStatus("Dev Mode can inspect. Switch to Design Mode to insert stamps.");
+        return;
+      }
+      bridge.post({ type: "insert-stamp", payload: buildRequest() });
+    });
+    panel.append(el("div", { class: "actions" }, [insert]));
+    return panel;
+  };
+
+  const renderRules = (): HTMLElement => {
+    const panel = el("section", { id: "panel-rules", role: "tabpanel", "aria-labelledby": "tab-rules" });
+    const filters = el("div", { class: "filters" });
+    const search = el("input", {
+      id: "rule-search",
+      type: "search",
+      value: ruleQuery,
+      "aria-label": "Search WCAG 2.2 criteria",
+    }) as HTMLInputElement;
+    search.addEventListener("input", () => {
+      ruleQuery = search.value;
+      render();
+      const again = root.querySelector("#rule-search");
+      if (again instanceof HTMLInputElement) {
+        again.focus();
+        again.setSelectionRange(ruleQuery.length, ruleQuery.length);
+      }
+    });
+    const level = el("select", { id: "rule-level", "aria-label": "Filter by WCAG level" }) as HTMLSelectElement;
+    level.append(...optionList(["all", "A", "AA", "AAA"], ruleLevel));
+    level.addEventListener("change", () => {
+      ruleLevel = level.value as WcagLevel | "all";
+      render();
+    });
+    filters.append(search, level);
+    panel.append(filters);
+
+    const results = searchCatalog(ruleQuery, ruleLevel);
+    panel.append(el("p", { class: "muted", text: `${results.length} criteria` }));
+    const list = el("div", { class: "rule-list" });
+    for (const item of results) {
+      const card = el("article", { class: "rule" });
+      card.append(
+        el("h3", { text: `${item.id} ${item.title}` }),
+        el("p", { class: "muted", text: `${item.level} · ${item.principle}${item.newInWcag22 ? " · New in 2.2" : ""}` }),
+        el("p", { text: item.designerSummary }),
+      );
+      const checks = el("ul");
+      for (const check of item.designerChecks) {
+        checks.append(el("li", { text: check }));
+      }
+      card.append(checks);
+      list.append(card);
+    }
+    panel.append(list);
+    return panel;
+  };
+
+  const renderCheck = (): HTMLElement => {
+    const panel = el("section", { id: "panel-check", role: "tabpanel", "aria-labelledby": "tab-check" });
+    panel.append(
+      fieldInput("Foreground", form.checkFg, (value) => {
+        form.checkFg = value;
+      }),
+      fieldInput("Background", form.checkBg, (value) => {
+        form.checkBg = value;
+      }),
+      fieldInput("Target width", form.checkW, (value) => {
+        form.checkW = value;
+      }),
+      fieldInput("Target height", form.checkH, (value) => {
+        form.checkH = value;
+      }),
+      fieldInput("Heading outline", form.checkHeadings, (value) => {
+        form.checkHeadings = value;
+      }),
+    );
+
+    const runLocal = el("button", { class: "primary", type: "button", id: "run-local-checks", text: "Run local checks" });
+    runLocal.addEventListener("click", () => {
+      try {
+        const contrast = evaluateContrast(form.checkFg, form.checkBg);
+        const size = checkTargetSize(Number(form.checkW), Number(form.checkH));
+        const headings = validateHeadingOrder(form.checkHeadings.split(/[,\s→]+/).filter(Boolean));
+        findings = [
+          {
+            id: "contrast",
+            title: "Contrast",
+            status: contrast.aaNormal === "pass" ? "pass" : "fail",
+            detail: `${formatRatio(contrast.ratio)} · ${formatApca(apcaLc(form.checkFg, form.checkBg))} advisory · AA ${contrast.aaNormal} · AAA ${contrast.aaaNormal}`,
+          },
+          {
+            id: "target",
+            title: "Target size",
+            status: size.aa === "pass" ? "pass" : "fail",
+            detail: `${size.width}×${size.height} · AA ${size.aa} · AAA ${size.aaa}`,
+          },
+          {
+            id: "headings",
+            title: "Heading order",
+            status: headings.valid ? "pass" : "fail",
+            detail: headings.valid ? "Outline is sequential and starts with H1." : headings.issues.map((issue) => issue.message).join(" "),
+          },
+        ];
+        setStatus("Local Quick Check complete.");
+        render();
+      } catch (error) {
+        setStatus(error instanceof Error ? error.message : "Quick Check could not run.");
+      }
+    });
+
+    const runSelection = el("button", {
+      class: "secondary",
+      type: "button",
+      id: "check-selection",
+      text: "Check current selection",
+    });
+    runSelection.addEventListener("click", () => {
+      bridge.post({ type: "run-quick-check" });
+    });
+
+    panel.append(el("div", { class: "actions" }, [runLocal, runSelection]));
+
+    const list = el("div", { class: "findings" });
+    for (const finding of findings) {
+      const card = el("article", { class: "finding" });
+      card.append(
+        el("h3", { text: finding.title }),
+        el("span", { class: `pill ${finding.status}`, text: finding.status }),
+        el("p", { text: finding.detail }),
+      );
+      list.append(card);
+    }
+    panel.append(list);
+    return panel;
+  };
+
+  const fieldInput = (label: string, value: string, onChange: (value: string) => void): HTMLElement => {
+    const wrap = el("div", { class: "field" });
+    const id = `field-${label.replace(/\s+/g, "-").toLowerCase()}`;
+    const input = el("input", { id, value }) as HTMLInputElement;
+    input.addEventListener("input", () => onChange(input.value));
+    wrap.append(el("label", { for: id, text: label }), input);
+    return wrap;
+  };
+
+  const fieldArea = (label: string, value: string, onChange: (value: string) => void): HTMLElement => {
+    const wrap = el("div", { class: "field" });
+    const id = `field-${label.replace(/\s+/g, "-").toLowerCase()}`;
+    const input = el("textarea", { id }) as HTMLTextAreaElement;
+    input.value = value;
+    input.addEventListener("input", () => onChange(input.value));
+    wrap.append(el("label", { for: id, text: label }), input);
+    return wrap;
+  };
+
+  const fieldSelect = (
+    label: string,
+    values: string[],
+    selected: string,
+    onChange: (value: string) => void,
+  ): HTMLElement => {
+    const wrap = el("div", { class: "field" });
+    const id = `field-${label.replace(/\s+/g, "-").toLowerCase()}`;
+    const input = el("select", { id }) as HTMLSelectElement;
+    input.append(...optionList(values, selected));
+    input.addEventListener("change", () => onChange(input.value));
+    wrap.append(el("label", { for: id, text: label }), input);
+    return wrap;
+  };
+
+  const renderPreview = (): HTMLElement => {
+    const canvas = el("aside", { class: "preview-canvas", "aria-label": "Browser preview canvas" });
+    canvas.append(
+      el("h2", { text: "Preview canvas" }),
+      el("p", {
+        class: "muted",
+        text: "This mock canvas stands in for Figma. Inserted stamps appear here so every UI flow can be reviewed without the desktop app.",
+      }),
+    );
+    const frame = el("div", { class: "mock-frame" });
+    frame.append(el("strong", { text: selection?.pageName ?? "Sample file" }));
+    for (const node of selection?.nodes ?? []) {
+      frame.append(
+        el("div", {
+          class: "mock-node",
+          text: `${node.name} · ${Math.round(node.width)}×${Math.round(node.height)}`,
+        }),
+      );
+    }
+    canvas.append(frame);
+    const log = el("div", { class: "stamp-log" });
+    log.append(el("h3", { text: "Practa11y Annotations" }));
+    if (previewStamps.length === 0) {
+      log.append(el("p", { class: "muted", text: "No stamps yet." }));
+    }
+    for (const stamp of previewStamps) {
+      const card = el("article", { class: "stamp-card" });
+      card.append(el("h3", { text: stamp.title }), el("p", { text: stamp.body }));
+      log.append(card);
+    }
+    canvas.append(log);
+    return canvas;
+  };
+
+  const captureFocus = (): { id: string; start?: number; end?: number } | null => {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement) || !active.id) {
+      return null;
+    }
+    if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) {
+      const snapshot: { id: string; start?: number; end?: number } = { id: active.id };
+      if (active.selectionStart !== null) {
+        snapshot.start = active.selectionStart;
+      }
+      if (active.selectionEnd !== null) {
+        snapshot.end = active.selectionEnd;
+      }
+      return snapshot;
+    }
+    return { id: active.id };
+  };
+
+  const restoreFocus = (snapshot: { id: string; start?: number; end?: number } | null) => {
+    if (!snapshot) {
+      return;
+    }
+    const node = document.getElementById(snapshot.id);
+    if (!(node instanceof HTMLElement)) {
+      return;
+    }
+    node.focus();
+    if (
+      (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement) &&
+      snapshot.start !== undefined &&
+      snapshot.end !== undefined
+    ) {
+      node.setSelectionRange(snapshot.start, snapshot.end);
+    }
+  };
+
+  const render = () => {
+    const focusSnapshot = captureFocus();
+    const shell = el("div", { class: bridge.mode === "preview" ? "shell preview" : "shell" });
+    const plugin = el("div", { class: "plugin" });
+    const header = el("header", { class: "header" });
+    const brand = el("div", { class: "brand" });
+    brand.innerHTML = `
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="2" y="2" width="28" height="28" rx="8" fill="#0C5F5A"></rect>
+        <circle cx="16" cy="16" r="8" fill="none" stroke="#F3F6F7" stroke-width="3"></circle>
+        <path d="M12 16.5 L15 19.5 L21 12.5" fill="none" stroke="#F3F6F7" stroke-width="2.5" stroke-linecap="round"></path>
+      </svg>
+    `;
+    const titles = el("div");
+    titles.append(el("h1", { text: "Practa11y A11y Kit" }), el("p", { text: "WCAG 2.2 annotation stamps" }));
+    brand.append(titles);
+    header.append(brand);
+
+    const themeRow = el("div", { class: "theme-row" });
+    const themeSelect = el("select", { id: "theme", "aria-label": "Colour theme" }) as HTMLSelectElement;
+    themeSelect.append(
+      ...optionList(["light", "dark", "high-contrast"], theme).map((option) => {
+        option.textContent =
+          option.value === "high-contrast" ? "High Contrast" : option.value === "dark" ? "Dark" : "Light";
+        return option;
+      }),
+    );
+    themeSelect.addEventListener("change", () => {
+      applyTheme(themeSelect.value as ThemeName);
+      render();
+    });
+    themeRow.append(el("label", { for: "theme", text: "Theme" }), themeSelect);
+
+    const selectionBox = el("div", { class: "selection" });
+    const count = selection?.nodes.length ?? 0;
+    selectionBox.append(
+      el("strong", { text: "Selection" }),
+      el("p", {
+        class: "muted",
+        text:
+          count === 0
+            ? "Nothing selected. Preview mode uses sample checkout layers."
+            : `${count} layer${count === 1 ? "" : "s"} on ${selection?.pageName ?? "this page"}`,
+      }),
+    );
+
+    const tabs = el("div", { class: "tabs", role: "tablist", "aria-label": "Plugin sections" });
+    const tabDefs: Array<[TabId, string]> = [
+      ["annotate", "Annotate"],
+      ["rules", "WCAG 2.2 Rules"],
+      ["check", "Quick Check"],
+    ];
+    for (const [id, label] of tabDefs) {
+      const button = el("button", {
+        class: "tab",
+        type: "button",
+        role: "tab",
+        id: `tab-${id}`,
+        "aria-controls": `panel-${id}`,
+        "aria-selected": tab === id ? "true" : "false",
+        tabindex: tab === id ? "0" : "-1",
+        text: label,
+      });
+      button.addEventListener("click", () => {
+        tab = id;
+        render();
+        root.querySelector<HTMLElement>(`#tab-${id}`)?.focus();
+      });
+      button.addEventListener("keydown", (event) => {
+        const index = tabDefs.findIndex(([tabId]) => tabId === tab);
+        let nextIndex: number;
+        if (event.key === "ArrowRight") {
+          nextIndex = (index + 1) % tabDefs.length;
+        } else if (event.key === "ArrowLeft") {
+          nextIndex = (index - 1 + tabDefs.length) % tabDefs.length;
+        } else if (event.key === "Home") {
+          nextIndex = 0;
+        } else if (event.key === "End") {
+          nextIndex = tabDefs.length - 1;
+        } else {
+          return;
+        }
+        event.preventDefault();
+        const next = tabDefs[nextIndex];
+        if (next) {
+          tab = next[0];
+          render();
+          root.querySelector<HTMLElement>(`#tab-${next[0]}`)?.focus();
+        }
+      });
+      tabs.append(button);
+    }
+
+    const main = el("main", { id: "main", class: "panel" });
+    if (tab === "annotate") {
+      main.append(renderAnnotate());
+    } else if (tab === "rules") {
+      main.append(renderRules());
+    } else {
+      main.append(renderCheck());
+    }
+
+    const live = el("p", { id: "status", class: "status", "aria-live": "polite", text: status });
+
+    plugin.append(header, themeRow, selectionBox, tabs, main, live);
+    shell.append(plugin);
+    if (bridge.mode === "preview") {
+      shell.append(renderPreview());
+    }
+    root.replaceChildren(shell);
+    restoreFocus(focusSnapshot);
+  };
+
+  bridge.subscribe((message: PluginToUiMessage) => {
+    switch (message.type) {
+      case "plugin-ready":
+        selection = message.selection;
+        applyTheme(message.theme);
+        hydrateFromSelection();
+        setStatus("Plugin ready.");
+        render();
+        break;
+      case "selection-changed":
+        selection = message.selection;
+        hydrateFromSelection();
+        render();
+        break;
+      case "stamp-inserted":
+        setStatus(`Inserted ${message.name}.`);
+        break;
+      case "quick-check-result":
+        findings = message.findings;
+        tab = "check";
+        render();
+        break;
+      case "status":
+        setStatus(message.message);
+        break;
+      case "error":
+        setStatus(message.message);
+        break;
+    }
+  });
+
+  window.addEventListener("practa11y-preview-stamp", (event) => {
+    const detail = (event as CustomEvent<StampSpec>).detail;
+    previewStamps = [...previewStamps, detail];
+    render();
+  });
+
+  render();
+  bridge.post({ type: "ui-ready" });
+}

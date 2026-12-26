@@ -1,0 +1,12 @@
+{
+  "name": "Practa11y A11y Kit",
+  "id": "practa11y-a11y-kit",
+  "api": "1.0.0",
+  "main": "dist/plugin.js",
+  "ui": "dist/ui.html",
+  "editorType": ["figma", "dev"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["none"]
+  }
+}
