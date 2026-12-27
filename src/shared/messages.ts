@@ -1,4 +1,5 @@
 import type { StampKind } from "../rules/catalog";
+import type { DesignCheckReport } from "../checks/types";
 import type { SelectionSnapshot } from "./selection";
 import type { ThemeName } from "../tokens/palette";
 
@@ -68,6 +69,8 @@ export type UiToPluginMessage =
   | { type: "request-selection" }
   | { type: "insert-stamp"; payload: StampRequest }
   | { type: "run-quick-check" }
+  | { type: "run-design-checks" }
+  | { type: "focus-node"; nodeId: string }
   | { type: "set-theme"; theme: ThemeName }
   | { type: "resize"; width: number; height: number }
   | { type: "close" };
@@ -93,6 +96,7 @@ export type PluginToUiMessage =
       nextFocusIndex: number;
     }
   | { type: "quick-check-result"; findings: QuickCheckFinding[] }
+  | { type: "design-check-result"; report: DesignCheckReport }
   | { type: "status"; message: string }
   | { type: "error"; message: string };
 
@@ -103,6 +107,8 @@ const UI_TYPES = new Set([
   "request-selection",
   "insert-stamp",
   "run-quick-check",
+  "run-design-checks",
+  "focus-node",
   "set-theme",
   "resize",
   "close",
@@ -113,6 +119,7 @@ const PLUGIN_TYPES = new Set([
   "selection-changed",
   "stamp-inserted",
   "quick-check-result",
+  "design-check-result",
   "status",
   "error",
 ]);

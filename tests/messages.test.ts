@@ -37,4 +37,23 @@ describe("message protocol", () => {
   it("rejects unknown payloads", () => {
     expect(() => deserializeMessage(JSON.stringify({ type: "nope" }))).toThrow(/Unknown/);
   });
+
+  it("round-trips design-check and focus-node messages", () => {
+    expect(isUiToPluginMessage({ type: "run-design-checks" })).toBe(true);
+    expect(isUiToPluginMessage({ type: "focus-node", nodeId: "12:4" })).toBe(true);
+    const reportMessage = {
+      type: "design-check-result" as const,
+      report: {
+        documentId: "frame",
+        documentName: "Checkout",
+        pageName: "Page",
+        findings: [],
+        counts: { pass: 0, fail: 0, needsReview: 0 },
+        groups: { pass: [], fail: [], needsReview: [] },
+        headingOutline: [],
+      },
+    };
+    expect(isPluginToUiMessage(reportMessage)).toBe(true);
+    expect(deserializeMessage(serializeMessage(reportMessage))).toEqual(reportMessage);
+  });
 });

@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { apcaLc } from "../src/rules/apca";
-import { contrastRatio, evaluateContrast, parseHex, relativeLuminance } from "../src/rules/contrast";
+import {
+  contrastRatio,
+  evaluateContrast,
+  evaluateTextContrast,
+  evaluateUiContrast,
+  isLargeText,
+  parseHex,
+  relativeLuminance,
+} from "../src/rules/contrast";
 import { verifyAllThemes } from "../src/tokens/verify";
 
 describe("WCAG contrast math", () => {
@@ -22,6 +30,17 @@ describe("WCAG contrast math", () => {
     expect(result.aaNormal).toBe("pass");
     expect(result.aaaNormal).toBe("pass");
     expect(evaluateContrast("#8AA0AE", "#FFFFFF").aaNormal).toBe("fail");
+  });
+
+  it("classifies large text and applies the matching AA/AAA gates", () => {
+    expect(isLargeText(24, 400)).toBe(true);
+    expect(isLargeText(18.66, 700)).toBe(true);
+    expect(isLargeText(16, 700)).toBe(false);
+    const large = evaluateTextContrast("#767676", "#FFFFFF", { fontSizePx: 24 });
+    expect(large.largeText).toBe(true);
+    expect(large.aa).toBe("pass");
+    const ui = evaluateUiContrast("#0C5F5A", "#FFFFFF");
+    expect(ui.uiComponent).toBe("pass");
   });
 
   it("parses hex and rejects invalid colours", () => {

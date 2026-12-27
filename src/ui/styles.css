@@ -114,8 +114,10 @@ body {
   background: var(--p11y-surface);
   border-right: 1px solid var(--p11y-border);
   min-height: 100vh;
+  height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .header {
@@ -224,6 +226,8 @@ textarea {
 
 .panel {
   flex: 1;
+  overflow: auto;
+  scroll-padding-top: 12px;
 }
 
 .family-grid,
@@ -322,10 +326,17 @@ button.secondary {
   margin: 0;
   padding: 10px 16px 16px;
   min-height: 44px;
+  flex: none;
+  border-top: 1px solid var(--p11y-border);
+  background: var(--p11y-surface);
 }
 
 .preview-canvas {
   padding: 24px;
+  position: sticky;
+  top: 0;
+  max-height: 100vh;
+  overflow: auto;
 }
 
 .preview-canvas h2 {
@@ -359,9 +370,44 @@ button.secondary {
 
 .rule h3,
 .finding h3,
-.stamp-card h3 {
+.stamp-card h3,
+.result-group h2 {
   margin: 0 0 6px;
   font-size: 14px;
+}
+
+.sample-heading {
+  margin: 20px 0 6px;
+  font-size: 14px;
+}
+
+.result-group {
+  margin-top: 16px;
+}
+
+.counts {
+  font-weight: 650;
+}
+
+.criterion-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 2px solid var(--p11y-border);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.design-results {
+  margin-top: 12px;
 }
 
 .rule p,
