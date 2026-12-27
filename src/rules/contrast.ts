@@ -6,6 +6,8 @@ export type Rgb255 = {
 
 export type ContrastVerdict = "pass" | "fail";
 
+export type ContrastOutcome = "pass" | "fail" | "needs-review";
+
 export type ContrastResult = {
   ratio: number;
   aaNormal: ContrastVerdict;
@@ -13,6 +15,20 @@ export type ContrastResult = {
   aaaNormal: ContrastVerdict;
   aaaLarge: ContrastVerdict;
   uiComponent: ContrastVerdict;
+};
+
+export type TextContrastEvaluation = ContrastResult & {
+  largeText: boolean;
+  aa: ContrastVerdict;
+  aaa: ContrastVerdict;
+  requiredAa: number;
+  requiredAaa: number;
+};
+
+export type UiContrastEvaluation = {
+  ratio: number;
+  uiComponent: ContrastVerdict;
+  required: 3;
 };
 
 const HEX_PATTERN = /^#?[0-9a-fA-F]{6}$/;
@@ -68,5 +84,43 @@ export function evaluateContrast(
     aaaNormal: ratio >= 7 ? "pass" : "fail",
     aaaLarge: ratio >= 4.5 ? "pass" : "fail",
     uiComponent: ratio >= 3 ? "pass" : "fail",
+  };
+}
+
+export function isLargeText(fontSizePx: number, fontWeight = 400): boolean {
+  if (fontSizePx >= 24) {
+    return true;
+  }
+  return fontSizePx >= 18.66 && fontWeight >= 700;
+}
+
+export function evaluateTextContrast(
+  foreground: string | Rgb255,
+  background: string | Rgb255,
+  options: { fontSizePx?: number; fontWeight?: number } = {},
+): TextContrastEvaluation {
+  const result = evaluateContrast(foreground, background);
+  const largeText = isLargeText(options.fontSizePx ?? 16, options.fontWeight ?? 400);
+  const requiredAa = largeText ? 3 : 4.5;
+  const requiredAaa = largeText ? 4.5 : 7;
+  return {
+    ...result,
+    largeText,
+    requiredAa,
+    requiredAaa,
+    aa: result.ratio + Number.EPSILON >= requiredAa ? "pass" : "fail",
+    aaa: result.ratio + Number.EPSILON >= requiredAaa ? "pass" : "fail",
+  };
+}
+
+export function evaluateUiContrast(
+  foreground: string | Rgb255,
+  background: string | Rgb255,
+): UiContrastEvaluation {
+  const ratio = contrastRatio(foreground, background);
+  return {
+    ratio,
+    required: 3,
+    uiComponent: ratio + Number.EPSILON >= 3 ? "pass" : "fail",
   };
 }

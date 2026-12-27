@@ -16,6 +16,7 @@ import type { SelectionSnapshot } from "../shared/selection";
 import type { StampKind } from "../rules/catalog";
 import type { StampSpec } from "../annotations/types";
 import type { ThemeName } from "../tokens/palette";
+import type { DesignCheckFinding, DesignCheckReport } from "../checks/types";
 import { createBridge } from "./bridge";
 
 type TabId = "annotate" | "rules" | "check";
@@ -75,6 +76,7 @@ export function startApp(root: HTMLElement): void {
   let selection: SelectionSnapshot | null = null;
   let status = "Ready. Choose a stamp family or look up a WCAG 2.2 criterion.";
   let findings: Array<{ id: string; title: string; status: "pass" | "fail" | "info"; detail: string }> = [];
+  let designReport: DesignCheckReport | null = null;
   let previewStamps: StampSpec[] = [];
   let ruleQuery = "";
   let ruleLevel: WcagLevel | "all" = "all";
@@ -352,8 +354,135 @@ export function startApp(root: HTMLElement): void {
     return panel;
   };
 
+  const outcomeClass = (outcome: DesignCheckFinding["outcome"] | "info"): string => {
+    if (outcome === "needs-review") {
+      return "warning";
+    }
+    return outcome;
+  };
+
+  const renderFindingCard = (finding: DesignCheckFinding): HTMLElement => {
+    const card = el("article", { class: "finding", "aria-labelledby": `finding-${finding.id}` });
+    card.append(
+      el("h3", { id: `finding-${finding.id}`, text: finding.title }),
+      el("span", { class: `pill ${outcomeClass(finding.outcome)}`, text: finding.outcome.replace("-", " ") }),
+    );
+    const tags = el("p", { class: "criterion-tags" });
+    for (const id of finding.criterionIds) {
+      tags.append(el("span", { class: "tag", text: id }));
+    }
+    card.append(tags);
+    if (finding.nodeName) {
+      card.append(el("p", { class: "muted", text: `Layer: ${finding.nodeName}` }));
+    }
+    card.append(el("p", { text: finding.detail }), el("p", { class: "muted", text: finding.guidance }));
+
+    const actions = el("div", { class: "actions" });
+    if (finding.nodeId) {
+      const focus = el("button", {
+        class: "secondary",
+        type: "button",
+        id: `focus-${finding.id}`,
+        text: "Select layer",
+      });
+      focus.addEventListener("click", () => {
+        if (finding.nodeId) {
+          bridge.post({ type: "focus-node", nodeId: finding.nodeId });
+        }
+      });
+      actions.append(focus);
+    }
+    if (finding.stamp && finding.outcome !== "pass") {
+      const stamp = el("button", {
+        class: "primary",
+        type: "button",
+        id: `stamp-${finding.id}`,
+        text: "Stamp annotation",
+      });
+      stamp.addEventListener("click", () => {
+        if (selection && !selection.canMutateCanvas) {
+          setStatus("Dev Mode can inspect. Switch to Design Mode to insert stamps.");
+          return;
+        }
+        if (finding.stamp) {
+          bridge.post({ type: "insert-stamp", payload: finding.stamp });
+        }
+      });
+      actions.append(stamp);
+    }
+    if (actions.childNodes.length > 0) {
+      card.append(actions);
+    }
+    return card;
+  };
+
+  const renderGroup = (title: string, items: DesignCheckFinding[], groupId: string): HTMLElement => {
+    const section = el("section", { class: "result-group", "aria-labelledby": groupId });
+    section.append(el("h2", { id: groupId, text: `${title} (${items.length})` }));
+    if (items.length === 0) {
+      section.append(el("p", { class: "muted", text: `No ${title.toLowerCase()} findings.` }));
+      return section;
+    }
+    const list = el("div", { class: "findings" });
+    for (const finding of items) {
+      list.append(renderFindingCard(finding));
+    }
+    section.append(list);
+    return section;
+  };
+
   const renderCheck = (): HTMLElement => {
     const panel = el("section", { id: "panel-check", role: "tabpanel", "aria-labelledby": "tab-check" });
+    panel.append(
+      el("p", {
+        class: "muted",
+        text: "Run live WCAG 2.2 checks on the current frame or selection. Results stay on this device.",
+      }),
+    );
+
+    const runLive = el("button", {
+      class: "primary",
+      type: "button",
+      id: "run-design-checks",
+      text: "Run design checks",
+    });
+    runLive.addEventListener("click", () => {
+      bridge.post({ type: "run-design-checks" });
+    });
+    panel.append(el("div", { class: "actions" }, [runLive]));
+
+    const liveRegion = el("div", {
+      id: "design-check-results",
+      class: "design-results",
+      "aria-live": "polite",
+      "aria-atomic": "false",
+    });
+
+    if (designReport) {
+      const summary = el("p", {
+        class: "counts",
+        text: `${designReport.counts.fail} fail · ${designReport.counts.needsReview} needs review · ${designReport.counts.pass} pass · ${designReport.documentName}`,
+      });
+      liveRegion.append(summary);
+      if (designReport.headingOutline.length > 0) {
+        liveRegion.append(
+          el("p", {
+            class: "muted",
+            text: `Heading outline: ${designReport.headingOutline.map((item) => `H${item.level} ${item.text || item.nodeName}`).join(" → ")}`,
+          }),
+        );
+      }
+      liveRegion.append(
+        renderGroup("Fail", designReport.groups.fail, "group-fail"),
+        renderGroup("Needs review", designReport.groups.needsReview, "group-review"),
+        renderGroup("Pass", designReport.groups.pass, "group-pass"),
+      );
+    } else {
+      liveRegion.append(el("p", { class: "muted", text: "No live results yet. Select a frame, then run design checks." }));
+    }
+    panel.append(liveRegion);
+
+    panel.append(el("h2", { class: "sample-heading", text: "Measure a sample pair" }));
     panel.append(
       fieldInput("Foreground", form.checkFg, (value) => {
         form.checkFg = value;
@@ -539,7 +668,7 @@ export function startApp(root: HTMLElement): void {
     const focusSnapshot = captureFocus();
     const shell = el("div", { class: bridge.mode === "preview" ? "shell preview" : "shell" });
     const plugin = el("div", { class: "plugin" });
-    const header = el("header", { class: "header" });
+    const header = el("header", { class: "header", role: "banner" });
     const brand = el("div", { class: "brand" });
     brand.innerHTML = `
       <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
@@ -549,7 +678,7 @@ export function startApp(root: HTMLElement): void {
       </svg>
     `;
     const titles = el("div");
-    titles.append(el("h1", { text: "Practa11y A11y Kit" }), el("p", { text: "WCAG 2.2 annotation stamps" }));
+    titles.append(el("h1", { text: "Practa11y A11y Kit" }), el("p", { text: "WCAG 2.2 design-time checks" }));
     brand.append(titles);
     header.append(brand);
 
@@ -585,7 +714,7 @@ export function startApp(root: HTMLElement): void {
     const tabDefs: Array<[TabId, string]> = [
       ["annotate", "Annotate"],
       ["rules", "WCAG 2.2 Rules"],
-      ["check", "Quick Check"],
+      ["check", "Checks"],
     ];
     for (const [id, label] of tabDefs) {
       const button = el("button", {
@@ -668,6 +797,14 @@ export function startApp(root: HTMLElement): void {
       case "quick-check-result":
         findings = message.findings;
         tab = "check";
+        render();
+        break;
+      case "design-check-result":
+        designReport = message.report;
+        tab = "check";
+        setStatus(
+          `Design checks finished: ${message.report.counts.fail} fail, ${message.report.counts.needsReview} needs review, ${message.report.counts.pass} pass.`,
+        );
         render();
         break;
       case "status":

@@ -1,5 +1,6 @@
 import { buildStampSpec } from "../annotations/specs";
 import { nextFocusIndex } from "../annotations/layout";
+import { runDesignChecks } from "../checks/runner";
 import { runQuickCheck } from "../plugin/quick-check";
 import {
   isPluginToUiMessage,
@@ -10,7 +11,21 @@ import {
 } from "../shared/messages";
 import type { SelectionSnapshot } from "../shared/selection";
 import type { ThemeName } from "../tokens/palette";
-import { MOCK_SELECTION } from "./mock";
+import type { DesignNode } from "../checks/types";
+import { MOCK_SELECTION, PREVIEW_DOCUMENT } from "./mock";
+
+function findPreviewNode(nodes: DesignNode[], nodeId: string): DesignNode | undefined {
+  for (const node of nodes) {
+    if (node.id === nodeId) {
+      return node;
+    }
+    const nested = findPreviewNode(node.children, nodeId);
+    if (nested) {
+      return nested;
+    }
+  }
+  return undefined;
+}
 
 export type BridgeListener = (message: PluginToUiMessage) => void;
 
@@ -110,6 +125,25 @@ function createPreviewBridge(): CanvasBridge {
           emit({
             type: "status",
             message: `Quick Check finished with ${findings.length} finding${findings.length === 1 ? "" : "s"}.`,
+          });
+          break;
+        }
+        case "run-design-checks": {
+          const report = runDesignChecks(PREVIEW_DOCUMENT);
+          emit({ type: "design-check-result", report });
+          emit({
+            type: "status",
+            message: `Design checks finished: ${report.counts.fail} fail, ${report.counts.needsReview} needs review, ${report.counts.pass} pass.`,
+          });
+          break;
+        }
+        case "focus-node": {
+          const node = findPreviewNode(PREVIEW_DOCUMENT.children, message.nodeId);
+          emit({
+            type: node ? "status" : "error",
+            message: node
+              ? `Preview focused ${node.name}. In Figma this selects the matching layer.`
+              : "That preview layer is not on the sample frame.",
           });
           break;
         }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseHeadingLevel, validateHeadingOrder } from "../src/rules/headings";
+import { auditHeadingOutline, parseHeadingLevel, validateHeadingOrder } from "../src/rules/headings";
 
 describe("heading order validator", () => {
   it("accepts a sequential outline that starts at H1", () => {
@@ -26,5 +26,17 @@ describe("heading order validator", () => {
   it("parses heading labels", () => {
     expect(parseHeadingLevel("h4")).toBe(4);
     expect(parseHeadingLevel(7)).toBeNull();
+  });
+
+  it("audits empty, duplicate, and extra H1 headings", () => {
+    const audit = auditHeadingOutline([
+      { level: "H1", text: "Appointments" },
+      { level: "H1", text: "Appointments" },
+      { level: "H2", text: "" },
+    ]);
+    expect(audit.issues.some((issue) => issue.kind === "multiple-h1")).toBe(true);
+    expect(audit.issues.some((issue) => issue.kind === "duplicate-heading")).toBe(true);
+    expect(audit.issues.some((issue) => issue.kind === "empty-heading")).toBe(true);
+    expect(audit.fixes.length).toBeGreaterThan(0);
   });
 });

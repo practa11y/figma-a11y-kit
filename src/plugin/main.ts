@@ -1,7 +1,9 @@
 import { isUiToPluginMessage, type PluginToUiMessage, type UiToPluginMessage } from "../shared/messages";
 import type { ThemeName } from "../tokens/palette";
+import { runDesignChecks } from "../checks/runner";
 import { runQuickCheck } from "./quick-check";
 import { readSelection } from "./selection";
+import { focusSceneNode, readDesignSelection } from "./serialize";
 import { currentFocusIndex, insertStamp } from "./stamps";
 
 const THEME_KEY = "practa11y-theme";
@@ -23,8 +25,8 @@ function publishSelection(): void {
 }
 
 figma.showUI(__html__, {
-  width: 420,
-  height: 680,
+  width: 440,
+  height: 740,
   themeColors: true,
   title: "Practa11y A11y Kit",
 });
@@ -76,6 +78,26 @@ figma.ui.onmessage = async (raw: unknown) => {
           type: "status",
           message: `Quick Check finished with ${findings.length} finding${findings.length === 1 ? "" : "s"}.`,
         });
+        break;
+      }
+      case "run-design-checks": {
+        const report = runDesignChecks(readDesignSelection());
+        post({ type: "design-check-result", report });
+        post({
+          type: "status",
+          message: `Design checks finished: ${report.counts.fail} fail, ${report.counts.needsReview} needs review, ${report.counts.pass} pass.`,
+        });
+        break;
+      }
+      case "focus-node": {
+        const focused = await focusSceneNode(message.nodeId);
+        post({
+          type: focused ? "status" : "error",
+          message: focused ? "Selected the matching layer on the canvas." : "That layer is no longer on this page.",
+        });
+        if (focused) {
+          publishSelection();
+        }
         break;
       }
       case "set-theme": {

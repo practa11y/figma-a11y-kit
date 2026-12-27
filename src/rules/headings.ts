@@ -1,6 +1,12 @@
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
-export type HeadingIssueKind = "missing-h1" | "skipped-level" | "invalid-level";
+export type HeadingIssueKind =
+  | "missing-h1"
+  | "skipped-level"
+  | "invalid-level"
+  | "multiple-h1"
+  | "empty-heading"
+  | "duplicate-heading";
 
 export type HeadingIssue = {
   kind: HeadingIssueKind;
@@ -14,6 +20,22 @@ export type HeadingValidation = {
   levels: number[];
   issues: HeadingIssue[];
   valid: boolean;
+};
+
+export type HeadingOutlineEntry = {
+  level: string | number;
+  text?: string;
+};
+
+export type HeadingFix = {
+  kind: HeadingIssueKind;
+  index: number;
+  suggestion: string;
+};
+
+export type HeadingAudit = HeadingValidation & {
+  outline: Array<{ level: number; text: string }>;
+  fixes: HeadingFix[];
 };
 
 export function parseHeadingLevel(value: string | number): HeadingLevel | null {
@@ -105,5 +127,84 @@ export function validateHeadingOrder(levels: Array<string | number>): HeadingVal
     levels: parsed,
     issues,
     valid: issues.length === 0,
+  };
+}
+
+export function auditHeadingOutline(entries: HeadingOutlineEntry[]): HeadingAudit {
+  const levels = entries.map((entry) => entry.level);
+  const base = validateHeadingOrder(levels);
+  const issues = [...base.issues];
+  const outline = entries.map((entry, index) => ({
+    level: base.levels[index] ?? Number.NaN,
+    text: (entry.text ?? "").trim(),
+  }));
+
+  const h1Indexes = outline
+    .map((item, index) => (item.level === 1 ? index : -1))
+    .filter((index) => index >= 0);
+  if (h1Indexes.length > 1) {
+    issues.push({
+      kind: "multiple-h1",
+      index: h1Indexes[1] ?? 0,
+      message: "The outline has more than one H1. Keep a single page title unless the extra H1 is intentional.",
+      expected: 1,
+      actual: 1,
+    });
+  }
+
+  const seen = new Map<string, number>();
+  outline.forEach((item, index) => {
+    if (!item.text) {
+      issues.push({
+        kind: "empty-heading",
+        index,
+        message: `Heading ${index + 1} has no readable text.`,
+      });
+      return;
+    }
+    const key = item.text.toLowerCase();
+    const previous = seen.get(key);
+    if (previous !== undefined) {
+      issues.push({
+        kind: "duplicate-heading",
+        index,
+        message: `Heading “${item.text}” repeats the heading at position ${previous + 1}.`,
+      });
+    } else {
+      seen.set(key, index);
+    }
+  });
+
+  const blocking = issues.filter(
+    (issue) => issue.kind !== "multiple-h1" && issue.kind !== "duplicate-heading",
+  );
+
+  const fixes: HeadingFix[] = issues.map((issue) => {
+    switch (issue.kind) {
+      case "missing-h1":
+        return { kind: issue.kind, index: issue.index, suggestion: "Add an H1 that names the page or frame purpose." };
+      case "skipped-level":
+        return {
+          kind: issue.kind,
+          index: issue.index,
+          suggestion: `Insert H${issue.expected ?? "n"} before this heading, or lower the heading to the next sequential level.`,
+        };
+      case "invalid-level":
+        return { kind: issue.kind, index: issue.index, suggestion: "Rename the layer to H1–H6 or stamp a heading level." };
+      case "multiple-h1":
+        return { kind: issue.kind, index: issue.index, suggestion: "Keep one H1 and demote the extra title to H2." };
+      case "empty-heading":
+        return { kind: issue.kind, index: issue.index, suggestion: "Give the heading visible text that describes the section." };
+      case "duplicate-heading":
+        return { kind: issue.kind, index: issue.index, suggestion: "Make each heading unique so the outline distinguishes sections." };
+    }
+  });
+
+  return {
+    levels: base.levels,
+    issues,
+    valid: blocking.length === 0,
+    outline,
+    fixes,
   };
 }
