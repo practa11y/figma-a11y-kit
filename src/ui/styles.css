@@ -368,6 +368,56 @@ button.secondary {
   margin-bottom: 12px;
 }
 
+.kit-filters {
+  grid-template-columns: 1fr 140px;
+}
+
+.kit-list {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.kit-item {
+  border: 2px solid var(--p11y-border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--p11y-surface);
+  color: var(--p11y-ink);
+  text-align: left;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.kit-item[aria-selected="true"] {
+  border-color: var(--p11y-primary);
+  box-shadow: inset 4px 0 0 var(--p11y-primary);
+}
+
+.kit-detail {
+  border-top: 1px solid var(--p11y-border);
+  padding-top: 12px;
+}
+
+.kit-detail h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.kit-stamp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.kit-stamp-row input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  flex: none;
+}
+
 .rule h3,
 .finding h3,
 .stamp-card h3,
@@ -423,7 +473,8 @@ button.secondary {
   border-color: #000000;
 }
 
-[data-theme="high-contrast"] .family[aria-pressed="true"] {
+[data-theme="high-contrast"] .family[aria-pressed="true"],
+[data-theme="high-contrast"] .kit-item[aria-selected="true"] {
   border-color: #000000;
   box-shadow: inset 4px 0 0 #000000;
 }

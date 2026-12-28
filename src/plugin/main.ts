@@ -5,6 +5,7 @@ import { runQuickCheck } from "./quick-check";
 import { readSelection } from "./selection";
 import { focusSceneNode, readDesignSelection } from "./serialize";
 import { currentFocusIndex, insertStamp } from "./stamps";
+import { insertKitComponent } from "./insert-kit";
 
 const THEME_KEY = "practa11y-theme";
 
@@ -25,8 +26,8 @@ function publishSelection(): void {
 }
 
 figma.showUI(__html__, {
-  width: 440,
-  height: 740,
+  width: 460,
+  height: 780,
   themeColors: true,
   title: "Practa11y A11y Kit",
 });
@@ -53,6 +54,21 @@ figma.ui.onmessage = async (raw: unknown) => {
         break;
       }
       case "request-selection": {
+        publishSelection();
+        break;
+      }
+      case "insert-kit-component": {
+        const result = await insertKitComponent(message.payload);
+        post({
+          type: "kit-inserted",
+          componentId: message.payload.componentId,
+          name: result.name,
+          variant: result.variant,
+        });
+        post({
+          type: "status",
+          message: `Inserted ${result.name} on the canvas.`,
+        });
         publishSelection();
         break;
       }

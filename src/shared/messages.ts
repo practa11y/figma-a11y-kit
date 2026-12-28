@@ -2,6 +2,7 @@ import type { StampKind } from "../rules/catalog";
 import type { DesignCheckReport } from "../checks/types";
 import type { SelectionSnapshot } from "./selection";
 import type { ThemeName } from "../tokens/palette";
+import type { KitInsertRequest } from "../kit/types";
 
 export type LandmarkRole =
   | "header"
@@ -68,6 +69,7 @@ export type UiToPluginMessage =
   | { type: "ui-ready" }
   | { type: "request-selection" }
   | { type: "insert-stamp"; payload: StampRequest }
+  | { type: "insert-kit-component"; payload: KitInsertRequest }
   | { type: "run-quick-check" }
   | { type: "run-design-checks" }
   | { type: "focus-node"; nodeId: string }
@@ -97,6 +99,7 @@ export type PluginToUiMessage =
     }
   | { type: "quick-check-result"; findings: QuickCheckFinding[] }
   | { type: "design-check-result"; report: DesignCheckReport }
+  | { type: "kit-inserted"; componentId: string; name: string; variant: string }
   | { type: "status"; message: string }
   | { type: "error"; message: string };
 
@@ -106,6 +109,7 @@ const UI_TYPES = new Set([
   "ui-ready",
   "request-selection",
   "insert-stamp",
+  "insert-kit-component",
   "run-quick-check",
   "run-design-checks",
   "focus-node",
@@ -120,6 +124,7 @@ const PLUGIN_TYPES = new Set([
   "stamp-inserted",
   "quick-check-result",
   "design-check-result",
+  "kit-inserted",
   "status",
   "error",
 ]);

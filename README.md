@@ -2,7 +2,7 @@
 
 Original Practa11y kit for design-time accessibility annotation and WCAG 2.2 lookup. Designers stamp landmarks, headings, focus order, screen reader speech, media notes, target size, and contrast onto a dedicated **Practa11y Annotations** layer. Source frames stay untouched.
 
-This repository now includes Phase 1 foundation work and Phase 2 live design-time checks. The plugin runs locally, with no network access.
+This repository now includes Phase 1 foundation work, Phase 2 live design-time checks, and the Phase 3 accessible form and navigation kit. The plugin runs locally, with no network access.
 
 ## Phase roadmap
 
@@ -10,7 +10,7 @@ This repository now includes Phase 1 foundation work and Phase 2 live design-tim
 | --- | --- |
 | 1. Foundation | Plugin shell, tokens, WCAG 2.2 catalog, stamp engine, accessible UI, tests |
 | **2. Design-time checks** | Live WCAG 2.2 audits for contrast, target size, focus, headings, dragging, and authentication |
-| 3. Kit library | Reusable Figma components, variants, and annotation styles |
+| **3. Kit library** | Insertable form and navigation components, variants, and annotation stamps |
 | 4. Pattern recipes | Accessible component recipes for common product flows |
 | 5. Developer handoff | Spec export for engineering tickets and implementation notes |
 | 6. Team workflow | Shared review states, documentation, and release packaging |
@@ -36,6 +36,14 @@ This repository now includes Phase 1 foundation work and Phase 2 live design-tim
 - Authentication and redundant-entry flags for passwords, OTP, CAPTCHA, and multi-step forms
 - Plugin Checks tab with grouped Pass / Fail / Needs review results, layer selection, and one-click stamps
 - Paired pass, fail, and needs-review fixtures for every check category
+
+## What Phase 3 includes
+
+- Insertable Practa11y form components: text input, textarea, select, checkbox group, radio group, date input, character count, error summary, hint text, password input with show/hide, file upload, and buttons
+- Insertable Practa11y navigation components: skip link, primary navigation, breadcrumbs, pagination, side navigation, footer, and back link
+- Accessible variants and states, 44×44 default targets, 3 px focus rings, and WCAG 2.2 AA contrast, with AAA text contrast where the Practa11y palette allows it
+- Kit tab with search, Forms / Navigation filters, variant choice, live status announcements, and optional annotation stamps
+- Automated tests that run the Phase 2 checker over every generated Phase 3 component tree
 
 ## Load the plugin in Figma Desktop
 
@@ -82,7 +90,7 @@ Open the local Vite URL. Preview mode uses a sample checkout frame and a mock an
 3. Run `npm run typecheck`, `npm test`, `npm run lint`, and `npm run build`.
 4. Open a pull request that explains the designer or developer outcome.
 
-Please include tests for contrast math, target size, heading order, catalog data, messages, stamp specs, or live design-check fixtures when those areas change.
+Please include tests for contrast math, target size, heading order, catalog data, messages, stamp specs, live design-check fixtures, or kit component generators when those areas change.
 
 ## License
 
