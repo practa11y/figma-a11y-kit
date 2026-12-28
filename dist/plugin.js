@@ -4,6 +4,7 @@
 		"ui-ready",
 		"request-selection",
 		"insert-stamp",
+		"insert-kit-component",
 		"run-quick-check",
 		"run-design-checks",
 		"focus-node",
@@ -432,9 +433,25 @@
 		if (!Number.isFinite(value)) return 1;
 		return Math.min(1, Math.max(0, value));
 	}
+	function hexToRgba(hex, alpha = 1) {
+		const rgb = parseHex(hex);
+		return {
+			r: rgb.r,
+			g: rgb.g,
+			b: rgb.b,
+			a: clamp01(alpha)
+		};
+	}
 	function rgbToHex$1(color) {
 		const toByte = (value) => Math.round(Math.min(255, Math.max(0, value))).toString(16).padStart(2, "0").toUpperCase();
 		return `#${toByte(color.r)}${toByte(color.g)}${toByte(color.b)}`;
+	}
+	function solidPaint(hex, alpha = 1) {
+		return {
+			kind: "solid",
+			color: hexToRgba(hex, alpha),
+			visible: true
+		};
 	}
 	function compositeRgba(foreground, background) {
 		const fgA = clamp01(foreground.a);
@@ -1509,12 +1526,12 @@
 			color: hexToRgb01(PALETTE.light.canvas)
 		}];
 		layer.cornerRadius = 16;
-		layer.x = placementOrigin().x;
-		layer.y = placementOrigin().y;
+		layer.x = placementOrigin$1().x;
+		layer.y = placementOrigin$1().y;
 		figma.currentPage.appendChild(layer);
 		return layer;
 	}
-	function placementOrigin() {
+	function placementOrigin$1() {
 		const selection = figma.currentPage.selection[0];
 		if (selection && "x" in selection && "width" in selection) return {
 			x: selection.x + selection.width + 48,
@@ -1934,7 +1951,7 @@
 		}
 	}
 	// src/plugin/stamps.ts
-	var FONT_REGULAR = {
+	var FONT_REGULAR$1 = {
 		family: "Inter",
 		style: "Regular"
 	};
@@ -1942,15 +1959,15 @@
 		family: "Inter",
 		style: "Medium"
 	};
-	var FONT_BOLD = {
+	var FONT_BOLD$1 = {
 		family: "Inter",
 		style: "Bold"
 	};
-	async function loadFonts() {
+	async function loadFonts$1() {
 		await Promise.all([
-			figma.loadFontAsync(FONT_REGULAR),
+			figma.loadFontAsync(FONT_REGULAR$1),
 			figma.loadFontAsync(FONT_MEDIUM),
-			figma.loadFontAsync(FONT_BOLD)
+			figma.loadFontAsync(FONT_BOLD$1)
 		]);
 	}
 	function toneColor(tone) {
@@ -2015,7 +2032,7 @@
 		row.fills = [];
 		const key = createText(label.toUpperCase(), 10, FONT_MEDIUM, hexToRgb01(PALETTE.light.inkMuted));
 		key.resize(width, key.height);
-		const val = createText(value, 12, FONT_REGULAR, hexToRgb01(PALETTE.light.ink));
+		const val = createText(value, 12, FONT_REGULAR$1, hexToRgb01(PALETTE.light.ink));
 		val.resize(width, val.height);
 		row.appendChild(key);
 		row.appendChild(val);
@@ -2044,11 +2061,11 @@
 		}];
 		card.strokeWeight = 2;
 		const innerWidth = spec.width - 28;
-		const eyebrow = createText(spec.eyebrow.toUpperCase(), 10, FONT_BOLD, hexToRgb01(spec.accent));
+		const eyebrow = createText(spec.eyebrow.toUpperCase(), 10, FONT_BOLD$1, hexToRgb01(spec.accent));
 		eyebrow.resize(innerWidth, eyebrow.height);
-		const title = createText(spec.title, 16, FONT_BOLD, hexToRgb01(PALETTE.light.ink));
+		const title = createText(spec.title, 16, FONT_BOLD$1, hexToRgb01(PALETTE.light.ink));
 		title.resize(innerWidth, title.height);
-		const body = createText(spec.body, 12, FONT_REGULAR, hexToRgb01(PALETTE.light.inkMuted));
+		const body = createText(spec.body, 12, FONT_REGULAR$1, hexToRgb01(PALETTE.light.inkMuted));
 		body.resize(innerWidth, body.height);
 		card.appendChild(eyebrow);
 		card.appendChild(title);
@@ -2064,7 +2081,7 @@
 	}
 	async function insertStamp(request) {
 		if (figma.editorType === "dev") throw new Error("Dev Mode can inspect stamps. Switch to Design Mode to insert annotations.");
-		await loadFonts();
+		await loadFonts$1();
 		const layer = await ensureAnnotationLayer();
 		const spec = buildStampSpec(request, {
 			nextFocusIndex: currentFocusIndex(),
@@ -2077,6 +2094,2193 @@
 		return {
 			spec,
 			nextFocusIndex: currentFocusIndex()
+		};
+	}
+	// src/kit/catalog.ts
+	var KIT_CATALOG = [
+		{
+			id: "text-input",
+			category: "forms",
+			name: "Text input",
+			summary: "Labelled single-line field with hint, error, disabled, and read-only states.",
+			keywords: [
+				"input",
+				"textbox",
+				"email",
+				"form"
+			],
+			variants: [
+				{
+					id: "default",
+					label: "Default"
+				},
+				{
+					id: "focus",
+					label: "Focus"
+				},
+				{
+					id: "error",
+					label: "Error"
+				},
+				{
+					id: "disabled",
+					label: "Disabled"
+				},
+				{
+					id: "read-only",
+					label: "Read-only"
+				}
+			],
+			defaultVariant: "default"
+		},
+		{
+			id: "textarea",
+			category: "forms",
+			name: "Textarea",
+			summary: "Multi-line field with a visible label, hint, and 44 px minimum height.",
+			keywords: [
+				"textarea",
+				"multiline",
+				"notes"
+			],
+			variants: [
+				{
+					id: "default",
+					label: "Default"
+				},
+				{
+					id: "focus",
+					label: "Focus"
+				},
+				{
+					id: "error",
+					label: "Error"
+				},
+				{
+					id: "disabled",
+					label: "Disabled"
+				}
+			],
+			defaultVariant: "default"
+		},
+		{
+			id: "select",
+			category: "forms",
+			name: "Select",
+			summary: "Native-style dropdown with a persistent label and keyboard notes.",
+			keywords: [
+				"select",
+				"dropdown",
+				"combobox"
+			],
+			variants: [
+				{
+					id: "default",
+					label: "Default"
+				},
+				{
+					id: "focus",
+					label: "Focus"
+				},
+				{
+					id: "error",
+					label: "Error"
+				},
+				{
+					id: "disabled",
+					label: "Disabled"
+				}
+			],
+			defaultVariant: "default"
+		},
+		{
+			id: "checkbox-group",
+			category: "forms",
+			name: "Checkbox group",
+			summary: "Fieldset and legend grouping with 44 px option rows.",
+			keywords: [
+				"checkbox",
+				"fieldset",
+				"legend"
+			],
+			variants: [
+				{
+					id: "default",
+					label: "Default"
+				},
+				{
+					id: "error",
+					label: "Error"
+				},
+				{
+					id: "disabled",
+					label: "Disabled"
+				}
+			],
+			defaultVariant: "default"
+		},
+		{
+			id: "radio-group",
+			category: "forms",
+			name: "Radio group",
+			summary: "Fieldset and legend with exclusive choices and arrow-key notes.",
+			keywords: [
+				"radio",
+				"fieldset",
+				"legend"
+			],
+			variants: [
+				{
+					id: "default",
+					label: "Default"
+				},
+				{
+					id: "error",
+					label: "Error"
+				},
+				{
+					id: "disabled",
+					label: "Disabled"
+				}
+			],
+			defaultVariant: "default"
+		},
+		{
+			id: "date-input",
+			category: "forms",
+			name: "Date input",
+			summary: "Day, month, and year fields with legend, hint, and error.",
+			keywords: [
+				"date",
+				"day",
+				"month",
+				"year"
+			],
+			variants: [{
+				id: "default",
+				label: "Default"
+			}, {
+				id: "error",
+				label: "Error"
+			}],
+			defaultVariant: "default"
+		},
+		{
+			id: "character-count",
+			category: "forms",
+			name: "Character count",
+			summary: "Textarea with a live remaining or over-limit indicator.",
+			keywords: [
+				"count",
+				"limit",
+				"live"
+			],
+			variants: [{
+				id: "default",
+				label: "Default"
+			}, {
+				id: "over-limit",
+				label: "Over limit"
+			}],
+			defaultVariant: "default"
+		},
+		{
+			id: "error-summary",
+			category: "forms",
+			name: "Error summary",
+			summary: "Top-of-form alert linking to fields, plus inline field errors.",
+			keywords: [
+				"error",
+				"alert",
+				"summary"
+			],
+			variants: [{
+				id: "default",
+				label: "Default"
+			}],
+			defaultVariant: "default"
+		},
+		{
+			id: "hint-text",
+			category: "forms",
+			name: "Hint text",
+			summary: "Programmatically associated guidance under a visible label.",
+			keywords: [
+				"hint",
+				"help",
+				"describedby"
+			],
+			variants: [{
+				id: "default",
+				label: "Default"
+			}],
+			defaultVariant: "default"
+		},
+		{
+			id: "password-input",
+			category: "forms",
+			name: "Password input",
+			summary: "Password field with show/hide toggle, paste support, and password-manager notes.",
+			keywords: [
+				"password",
+				"show",
+				"hide",
+				"paste"
+			],
+			variants: [
+				{
+					id: "hidden",
+					label: "Hidden"
+				},
+				{
+					id: "visible",
+					label: "Visible"
+				},
+				{
+					id: "error",
+					label: "Error"
+				}
+			],
+			defaultVariant: "hidden"
+		},
+		{
+			id: "file-upload",
+			category: "forms",
+			name: "File upload",
+			summary: "Dropzone plus Choose file button, file list, remove control, and error state.",
+			keywords: [
+				"file",
+				"upload",
+				"dropzone"
+			],
+			variants: [
+				{
+					id: "default",
+					label: "Default"
+				},
+				{
+					id: "with-files",
+					label: "With files"
+				},
+				{
+					id: "error",
+					label: "Error"
+				}
+			],
+			defaultVariant: "default"
+		},
+		{
+			id: "button",
+			category: "forms",
+			name: "Button",
+			summary: "Primary, secondary, destructive, ghost, disabled, loading, and icon buttons.",
+			keywords: [
+				"button",
+				"cta",
+				"submit",
+				"icon"
+			],
+			variants: [
+				{
+					id: "primary",
+					label: "Primary"
+				},
+				{
+					id: "secondary",
+					label: "Secondary"
+				},
+				{
+					id: "destructive",
+					label: "Destructive"
+				},
+				{
+					id: "ghost",
+					label: "Ghost"
+				},
+				{
+					id: "disabled",
+					label: "Disabled"
+				},
+				{
+					id: "loading",
+					label: "Loading"
+				},
+				{
+					id: "icon",
+					label: "Icon"
+				}
+			],
+			defaultVariant: "primary"
+		},
+		{
+			id: "skip-link",
+			category: "navigation",
+			name: "Skip link",
+			summary: "Skip to main content, visible on focus, with a 44 px target.",
+			keywords: [
+				"skip",
+				"bypass",
+				"main"
+			],
+			variants: [{
+				id: "focus",
+				label: "Visible on focus"
+			}],
+			defaultVariant: "focus"
+		},
+		{
+			id: "header-nav",
+			category: "navigation",
+			name: "Primary navigation",
+			summary: "Header and navigation landmarks, current page, and a responsive menu trigger.",
+			keywords: [
+				"header",
+				"nav",
+				"menu",
+				"banner"
+			],
+			variants: [{
+				id: "desktop",
+				label: "Desktop"
+			}, {
+				id: "mobile",
+				label: "Mobile"
+			}],
+			defaultVariant: "desktop"
+		},
+		{
+			id: "breadcrumbs",
+			category: "navigation",
+			name: "Breadcrumbs",
+			summary: "Navigation landmark with decorative separators and aria-current on the last item.",
+			keywords: [
+				"breadcrumb",
+				"trail",
+				"current"
+			],
+			variants: [{
+				id: "default",
+				label: "Default"
+			}],
+			defaultVariant: "default"
+		},
+		{
+			id: "pagination",
+			category: "navigation",
+			name: "Pagination",
+			summary: "Previous, next, and numbered pages with 44 px targets and current-page state.",
+			keywords: [
+				"pagination",
+				"previous",
+				"next",
+				"page"
+			],
+			variants: [{
+				id: "default",
+				label: "Default"
+			}],
+			defaultVariant: "default"
+		},
+		{
+			id: "side-nav",
+			category: "navigation",
+			name: "Side navigation",
+			summary: "Grouped section links with nested hierarchy and an active state.",
+			keywords: [
+				"sidebar",
+				"section",
+				"nested"
+			],
+			variants: [{
+				id: "default",
+				label: "Default"
+			}],
+			defaultVariant: "default"
+		},
+		{
+			id: "footer",
+			category: "navigation",
+			name: "Footer",
+			summary: "Footer landmark with grouped links and high-contrast legal and accessibility links.",
+			keywords: [
+				"footer",
+				"legal",
+				"accessibility"
+			],
+			variants: [{
+				id: "default",
+				label: "Default"
+			}],
+			defaultVariant: "default"
+		},
+		{
+			id: "back-link",
+			category: "navigation",
+			name: "Back link",
+			summary: "Concise back link with a 44 px target and a visible focus indicator.",
+			keywords: [
+				"back",
+				"return",
+				"previous"
+			],
+			variants: [{
+				id: "default",
+				label: "Default"
+			}],
+			defaultVariant: "default"
+		}
+	];
+	function getKitItem(id) {
+		return KIT_CATALOG.find((item) => item.id === id);
+	}
+	function isKitComponentId(value) {
+		return KIT_CATALOG.some((item) => item.id === value);
+	}
+	function resolveVariant(item, variant) {
+		if (variant && item.variants.some((entry) => entry.id === variant)) return variant;
+		return item.defaultVariant;
+	}
+	// src/kit/tokens.ts
+	function kitTheme(theme = "light") {
+		const tokens = PALETTE[theme];
+		return {
+			name: theme,
+			tokens,
+			canvas: tokens.canvas,
+			surface: tokens.surface,
+			raised: tokens.surfaceRaised,
+			ink: tokens.ink,
+			muted: tokens.inkMuted,
+			border: tokens.border,
+			primary: tokens.primary,
+			primaryOn: tokens.primaryOn,
+			accent: tokens.accent,
+			fail: tokens.fail,
+			failOn: tokens.failOn,
+			warning: tokens.warning,
+			warningOn: tokens.warningOn,
+			focus: tokens.accent
+		};
+	}
+	// src/kit/primitives.ts
+	function kitNode(partial) {
+		return _objectSpread2({
+			visible: true,
+			opacity: 1,
+			fills: [],
+			strokes: [],
+			strokeWeight: 0,
+			children: []
+		}, partial);
+	}
+	function decorative(node) {
+		return _objectSpread2(_objectSpread2({}, node), {}, {
+			interactive: false,
+			focusable: false
+		});
+	}
+	function kitText(partial) {
+		var _partial$fontSize, _partial$fontWeight;
+		const node = kitNode({
+			id: partial.id,
+			name: partial.name,
+			type: "TEXT",
+			x: partial.x,
+			y: partial.y,
+			width: partial.width,
+			height: partial.height,
+			fills: [solidPaint(partial.fill)],
+			characters: partial.characters,
+			fontSize: (_partial$fontSize = partial.fontSize) !== null && _partial$fontSize !== void 0 ? _partial$fontSize : 16,
+			fontWeight: (_partial$fontWeight = partial.fontWeight) !== null && _partial$fontWeight !== void 0 ? _partial$fontWeight : 400,
+			interactive: false,
+			focusable: false
+		});
+		if (partial.headingLevel) node.headingLevel = partial.headingLevel;
+		if (partial.notes) node.notes = partial.notes;
+		return node;
+	}
+	function heading1(id, text, theme, y = 24) {
+		return kitText({
+			id,
+			name: `H1 ${text}`,
+			x: 24,
+			y,
+			width: 312,
+			height: 36,
+			characters: text,
+			fill: theme.ink,
+			fontSize: 28,
+			fontWeight: 700,
+			headingLevel: 1
+		});
+	}
+	function heading2(id, text, theme, y, x = 24) {
+		return kitText({
+			id,
+			name: `H2 ${text}`,
+			x,
+			y,
+			width: 312,
+			height: 28,
+			characters: text,
+			fill: theme.ink,
+			fontSize: 20,
+			fontWeight: 700,
+			headingLevel: 2
+		});
+	}
+	function focusRing(id, box, theme) {
+		return decorative(kitNode({
+			id,
+			name: "Focus ring",
+			type: "RECTANGLE",
+			x: box.x - 3,
+			y: box.y - 3,
+			width: box.width + 6,
+			height: box.height + 6,
+			strokes: [solidPaint(theme.focus)],
+			strokeWeight: 3
+		}));
+	}
+	function labelText(id, text, theme, y, x = 24) {
+		return kitText({
+			id,
+			name: `${text} label`,
+			x,
+			y,
+			width: 312,
+			height: 22,
+			characters: text,
+			fill: theme.ink,
+			fontSize: 16,
+			fontWeight: 700
+		});
+	}
+	function hintText(id, text, theme, y, x = 24) {
+		return kitText({
+			id,
+			name: "Hint text",
+			x,
+			y,
+			width: 312,
+			height: 22,
+			characters: text,
+			fill: theme.muted,
+			fontSize: 16,
+			notes: "Programmatically associated with the field through aria-describedby."
+		});
+	}
+	function errorText(id, text, theme, y, x = 24) {
+		return kitText({
+			id,
+			name: "Inline field error",
+			x,
+			y,
+			width: 312,
+			height: 22,
+			characters: text,
+			fill: theme.fail,
+			fontSize: 16,
+			fontWeight: 700,
+			notes: "Inline error associated with the field. Also listed in the error summary."
+		});
+	}
+	function bodyText(id, name, text, theme, box, options = {}) {
+		var _options$weight;
+		return kitText(_objectSpread2(_objectSpread2({
+			id,
+			name
+		}, box), {}, {
+			characters: text,
+			fill: options.muted ? theme.muted : theme.ink,
+			fontSize: 16,
+			fontWeight: (_options$weight = options.weight) !== null && _options$weight !== void 0 ? _options$weight : 400
+		}, options.notes ? { notes: options.notes } : {}));
+	}
+	function controlFrame(partial) {
+		var _partial$interactive, _partial$focusable, _partial$fill, _partial$stroke, _partial$children;
+		const interactive = (_partial$interactive = partial.interactive) !== null && _partial$interactive !== void 0 ? _partial$interactive : true;
+		const focusable = (_partial$focusable = partial.focusable) !== null && _partial$focusable !== void 0 ? _partial$focusable : interactive;
+		const node = kitNode({
+			id: partial.id,
+			name: partial.name,
+			type: "FRAME",
+			x: partial.x,
+			y: partial.y,
+			width: partial.width,
+			height: partial.height,
+			fills: [solidPaint((_partial$fill = partial.fill) !== null && _partial$fill !== void 0 ? _partial$fill : partial.theme.surface)],
+			strokes: [solidPaint((_partial$stroke = partial.stroke) !== null && _partial$stroke !== void 0 ? _partial$stroke : partial.theme.border)],
+			strokeWeight: 2,
+			interactive,
+			focusable,
+			children: (_partial$children = partial.children) !== null && _partial$children !== void 0 ? _partial$children : []
+		});
+		if (partial.notes) node.notes = partial.notes;
+		if (partial.componentName) node.componentName = partial.componentName;
+		if (partial.variantProperties) node.variantProperties = partial.variantProperties;
+		if (focusable) node.children = [...node.children, focusRing(`${partial.id}-focus`, partial, partial.theme)];
+		return node;
+	}
+	function textControl(partial) {
+		var _partial$valueFill;
+		const value = kitText({
+			id: `${partial.id}-value`,
+			name: `${partial.name} value`,
+			x: partial.x + 12,
+			y: partial.y + 11,
+			width: partial.width - 24,
+			height: 22,
+			characters: partial.value,
+			fill: (_partial$valueFill = partial.valueFill) !== null && _partial$valueFill !== void 0 ? _partial$valueFill : partial.theme.ink,
+			fontSize: 16
+		});
+		return controlFrame(_objectSpread2(_objectSpread2({}, partial), {}, { children: [value] }));
+	}
+	function actionButton(partial) {
+		var _partial$name, _partial$stroke2;
+		const width = Math.max(partial.width, 44);
+		const height = Math.max(partial.height, 44);
+		const label = kitText({
+			id: `${partial.id}-label`,
+			name: `${partial.label} label`,
+			x: partial.x + 12,
+			y: partial.y + 11,
+			width: width - 24,
+			height: 22,
+			characters: partial.label,
+			fill: partial.labelFill,
+			fontSize: 16,
+			fontWeight: 700
+		});
+		return controlFrame(_objectSpread2(_objectSpread2(_objectSpread2({
+			id: partial.id,
+			name: (_partial$name = partial.name) !== null && _partial$name !== void 0 ? _partial$name : `${partial.label} button`,
+			x: partial.x,
+			y: partial.y,
+			width,
+			height,
+			theme: partial.theme,
+			fill: partial.fill,
+			stroke: (_partial$stroke2 = partial.stroke) !== null && _partial$stroke2 !== void 0 ? _partial$stroke2 : partial.fill,
+			children: [label]
+		}, partial.notes ? { notes: partial.notes } : {}), partial.interactive !== void 0 ? { interactive: partial.interactive } : {}), partial.focusable !== void 0 ? { focusable: partial.focusable } : {}));
+	}
+	function linkControl(partial) {
+		var _partial$name2, _partial$notes;
+		const width = Math.max(partial.width, 44);
+		const height = Math.max(partial.height, 44);
+		const name = (_partial$name2 = partial.name) !== null && _partial$name2 !== void 0 ? _partial$name2 : `${partial.label} link`;
+		const label = kitText({
+			id: `${partial.id}-label`,
+			name: `${partial.label} link label`,
+			x: partial.x + 8,
+			y: partial.y + 11,
+			width: width - 16,
+			height: 22,
+			characters: partial.label,
+			fill: partial.theme.primary,
+			fontSize: 16,
+			fontWeight: partial.current ? 700 : 400,
+			notes: partial.current ? "aria-current=\"page\"" : "Underline the link so colour is not the only cue."
+		});
+		return controlFrame({
+			id: partial.id,
+			name,
+			x: partial.x,
+			y: partial.y,
+			width,
+			height,
+			theme: partial.theme,
+			fill: partial.theme.surface,
+			stroke: partial.current ? partial.theme.primary : partial.theme.border,
+			children: [label],
+			notes: (_partial$notes = partial.notes) !== null && _partial$notes !== void 0 ? _partial$notes : partial.current ? "Current page. aria-current=\"page\"." : "Standalone navigation link."
+		});
+	}
+	function wrapComponent(id, name, theme, height, children, notes) {
+		const node = kitNode({
+			id,
+			name,
+			type: "COMPONENT",
+			x: 0,
+			y: 0,
+			width: 360,
+			height,
+			fills: [solidPaint(theme.canvas)],
+			interactive: false,
+			focusable: false,
+			componentName: name,
+			children
+		});
+		if (notes) node.notes = notes;
+		return node;
+	}
+	function maxBottom(nodes) {
+		return nodes.reduce((bottom, node) => Math.max(bottom, node.y + node.height), 0);
+	}
+	// src/kit/forms.ts
+	function fieldStroke(theme, state) {
+		if (state === "error") return theme.fail;
+		if (state === "focus") return theme.focus;
+		return theme.border;
+	}
+	function fieldFill(theme, state) {
+		if (state === "disabled" || state === "read-only") return theme.raised;
+		return theme.surface;
+	}
+	function labelledField(options) {
+		var _options$height, _options$notes;
+		const nodes = [];
+		let y = options.y;
+		nodes.push(labelText(`${options.prefix}-label`, options.label, options.theme, y));
+		y += 26;
+		if (options.hint) {
+			nodes.push(hintText(`${options.prefix}-hint`, options.hint, options.theme, y));
+			y += 26;
+		}
+		if (options.error) {
+			nodes.push(errorText(`${options.prefix}-error`, options.error, options.theme, y));
+			y += 26;
+		}
+		const height = (_options$height = options.height) !== null && _options$height !== void 0 ? _options$height : 44;
+		const disabled = options.state === "disabled";
+		nodes.push(textControl({
+			id: `${options.prefix}-field`,
+			name: `${options.label} field`,
+			x: 24,
+			y,
+			width: 312,
+			height,
+			theme: options.theme,
+			value: options.value,
+			fill: fieldFill(options.theme, options.state),
+			stroke: fieldStroke(options.theme, options.state),
+			interactive: !disabled,
+			focusable: !disabled,
+			notes: (_options$notes = options.notes) !== null && _options$notes !== void 0 ? _options$notes : disabled ? "Disabled field. Not in the Tab order." : options.state === "read-only" ? "Read-only field. Focusable, not editable." : "Visible label, hint, and 44 px target."
+		}));
+		y += height + 12;
+		return {
+			nodes,
+			nextY: y
+		};
+	}
+	function finish$1(id, title, theme, children, notes) {
+		return wrapComponent(id, title, theme, Math.max(maxBottom(children) + 24, 160), children, notes);
+	}
+	function generateTextInput(theme, variant) {
+		const state = [
+			"default",
+			"focus",
+			"error",
+			"disabled",
+			"read-only"
+		].includes(variant) ? variant : "default";
+		const children = [heading1("text-input-h1", "Text input", theme)];
+		const field = labelledField(_objectSpread2({
+			prefix: "text-input",
+			theme,
+			y: 72,
+			label: "Account identifier",
+			hint: "Use the identifier you check most often.",
+			value: state === "default" ? "" : "alex@examplecorp.com",
+			state
+		}, state === "error" ? { error: "Enter an account identifier in the correct format, such as name@examplecorp.com." } : {}));
+		children.push(...field.nodes);
+		return finish$1("kit-text-input", `Practa11y / Text input / ${state}`, theme, children);
+	}
+	function generateTextarea(theme, variant) {
+		const state = [
+			"default",
+			"focus",
+			"error",
+			"disabled"
+		].includes(variant) ? variant : "default";
+		const children = [heading1("textarea-h1", "Textarea", theme)];
+		const field = labelledField(_objectSpread2({
+			prefix: "textarea",
+			theme,
+			y: 72,
+			label: "Project notes",
+			hint: "You can enter up to 200 characters.",
+			value: "Kickoff notes for the accessibility review.",
+			state,
+			height: 120
+		}, state === "error" ? { error: "Enter project notes before continuing." } : {}));
+		children.push(...field.nodes);
+		return finish$1("kit-textarea", `Practa11y / Textarea / ${state}`, theme, children);
+	}
+	function generateSelect(theme, variant) {
+		const state = [
+			"default",
+			"focus",
+			"error",
+			"disabled"
+		].includes(variant) ? variant : "default";
+		const children = [heading1("select-h1", "Select", theme)];
+		let y = 72;
+		children.push(labelText("select-label", "Country", theme, y));
+		y += 26;
+		children.push(hintText("select-hint", "Choose the country for this postal region.", theme, y));
+		y += 26;
+		if (state === "error") {
+			children.push(errorText("select-error", "Select a country.", theme, y));
+			y += 26;
+		}
+		const disabled = state === "disabled";
+		const select = textControl({
+			id: "select-field",
+			name: "Country select",
+			x: 24,
+			y,
+			width: 312,
+			height: 44,
+			theme,
+			value: "United Kingdom",
+			fill: fieldFill(theme, state),
+			stroke: fieldStroke(theme, state),
+			interactive: !disabled,
+			focusable: !disabled,
+			notes: "Native-style select. Keyboard users can open the list with Enter or Arrow keys."
+		});
+		select.children.push(kitText({
+			id: "select-chevron",
+			name: "Select chevron",
+			x: 304,
+			y: y + 11,
+			width: 20,
+			height: 22,
+			characters: "▾",
+			fill: theme.ink,
+			fontSize: 16,
+			notes: "Decorative indicator. The accessible name comes from the Country label."
+		}));
+		children.push(select);
+		return finish$1("kit-select", `Practa11y / Select / ${state}`, theme, children);
+	}
+	function optionRow(prefix, theme, y, label, kind, checked, disabled) {
+		const mark = kind === "checkbox" ? checked ? "[x]" : "[ ]" : checked ? "(x)" : "( )";
+		const glyph = kitText({
+			id: `${prefix}-glyph`,
+			name: `${label} ${kind} mark`,
+			x: 34,
+			y: y + 11,
+			width: 24,
+			height: 22,
+			characters: mark,
+			fill: theme.ink,
+			fontSize: 16,
+			notes: "Visual state is also exposed in the accessible name."
+		});
+		const text = kitText({
+			id: `${prefix}-text`,
+			name: `${label} option text`,
+			x: 64,
+			y: y + 11,
+			width: 260,
+			height: 22,
+			characters: label,
+			fill: theme.ink,
+			fontSize: 16
+		});
+		return controlFrame({
+			id: prefix,
+			name: `${label} ${kind}`,
+			x: 24,
+			y,
+			width: 312,
+			height: 44,
+			theme,
+			fill: disabled ? theme.raised : theme.surface,
+			interactive: !disabled,
+			focusable: !disabled,
+			notes: `${kind} option. 44 px hit area. ${checked ? "Checked." : "Not checked."}`,
+			children: [glyph, text]
+		});
+	}
+	function generateCheckboxGroup(theme, variant) {
+		const state = variant === "error" || variant === "disabled" ? variant : "default";
+		const disabled = state === "disabled";
+		const children = [heading1("checkbox-h1", "Checkbox group", theme)];
+		const group = kitNode({
+			id: "checkbox-fieldset",
+			name: "Contact preferences fieldset",
+			type: "FRAME",
+			x: 24,
+			y: 72,
+			width: 312,
+			height: 248,
+			fills: [],
+			interactive: false,
+			focusable: false,
+			notes: "Fieldset groups the checkboxes. The legend is the group name.",
+			children: []
+		});
+		children.push(group);
+		children.push(kitText({
+			id: "checkbox-legend",
+			name: "Contact preferences legend",
+			x: 24,
+			y: 72,
+			width: 312,
+			height: 24,
+			characters: "Contact preferences",
+			fill: theme.ink,
+			fontSize: 16,
+			fontWeight: 700,
+			notes: "Legend for the checkbox fieldset."
+		}));
+		children.push(hintText("checkbox-hint", "Select all that apply.", theme, 100));
+		let y = 128;
+		if (state === "error") {
+			children.push(errorText("checkbox-error", "Select at least one contact preference.", theme, y));
+			y += 26;
+		}
+		children.push(optionRow("checkbox-inbox", theme, y, "Inbox", "checkbox", true, disabled));
+		y += 52;
+		children.push(optionRow("checkbox-voice", theme, y, "Voice call", "checkbox", false, disabled));
+		y += 52;
+		children.push(optionRow("checkbox-post", theme, y, "Post", "checkbox", false, disabled));
+		group.height = y + 44 - 72;
+		return finish$1("kit-checkbox-group", `Practa11y / Checkbox group / ${state}`, theme, children);
+	}
+	function generateRadioGroup(theme, variant) {
+		const state = variant === "error" || variant === "disabled" ? variant : "default";
+		const disabled = state === "disabled";
+		const children = [heading1("radio-h1", "Radio group", theme)];
+		children.push(kitText({
+			id: "radio-legend",
+			name: "Delivery speed legend",
+			x: 24,
+			y: 72,
+			width: 312,
+			height: 24,
+			characters: "Delivery speed",
+			fill: theme.ink,
+			fontSize: 16,
+			fontWeight: 700,
+			notes: "Legend for the radio fieldset."
+		}));
+		children.push(hintText("radio-hint", "Choose one option.", theme, 100));
+		let y = 128;
+		if (state === "error") {
+			children.push(errorText("radio-error", "Select a delivery speed.", theme, y));
+			y += 26;
+		}
+		children.push(optionRow("radio-standard", theme, y, "Standard", "radio", true, disabled));
+		y += 52;
+		children.push(optionRow("radio-express", theme, y, "Express", "radio", false, disabled));
+		y += 52;
+		children.push(optionRow("radio-collect", theme, y, "Collect", "radio", false, disabled));
+		return finish$1("kit-radio-group", `Practa11y / Radio group / ${state}`, theme, children);
+	}
+	function generateDateInput(theme, variant) {
+		const error = variant === "error";
+		const children = [heading1("date-h1", "Date input", theme)];
+		children.push(kitText({
+			id: "date-legend",
+			name: "Start date legend",
+			x: 24,
+			y: 72,
+			width: 312,
+			height: 24,
+			characters: "Start date",
+			fill: theme.ink,
+			fontSize: 16,
+			fontWeight: 700,
+			notes: "Fieldset legend for day, month, and year."
+		}));
+		children.push(hintText("date-hint", "For example, 27 3 2026.", theme, 100));
+		let y = 128;
+		if (error) {
+			children.push(errorText("date-error", "Enter a start date.", theme, y));
+			y += 26;
+		}
+		const parts = [
+			{
+				id: "day",
+				label: "Day",
+				value: "27",
+				width: 72
+			},
+			{
+				id: "month",
+				label: "Month",
+				value: "3",
+				width: 88
+			},
+			{
+				id: "year",
+				label: "Year",
+				value: "2026",
+				width: 112
+			}
+		];
+		let x = 24;
+		for (const part of parts) {
+			children.push(labelText(`date-${part.id}-label`, part.label, theme, y, x));
+			children.push(textControl({
+				id: `date-${part.id}-field`,
+				name: `${part.label} field`,
+				x,
+				y: y + 26,
+				width: part.width,
+				height: 44,
+				theme,
+				value: part.value,
+				stroke: error ? theme.fail : theme.border,
+				notes: `${part.label} part of the start date.`
+			}));
+			x += part.width + 12;
+		}
+		return finish$1("kit-date-input", `Practa11y / Date input / ${error ? "error" : "default"}`, theme, children);
+	}
+	function generateCharacterCount(theme, variant) {
+		const over = variant === "over-limit";
+		const children = [heading1("count-h1", "Character count", theme)];
+		const field = labelledField(_objectSpread2({
+			prefix: "count",
+			theme,
+			y: 72,
+			label: "Short bio",
+			hint: "You can enter up to 200 characters.",
+			value: over ? "This biography is intentionally longer than the allowed limit so the live counter can show how many characters to remove." : "Designer working on public-service forms.",
+			state: over ? "error" : "default",
+			height: 120
+		}, over ? { error: "Short bio must be 200 characters or fewer." } : {}));
+		children.push(...field.nodes);
+		children.push(kitText({
+			id: "count-live",
+			name: "Character count live status",
+			x: 24,
+			y: field.nextY,
+			width: 312,
+			height: 22,
+			characters: over ? "18 characters over the limit" : "154 characters remaining",
+			fill: over ? theme.fail : theme.muted,
+			fontSize: 16,
+			fontWeight: 700,
+			notes: "Live remaining or over-limit indicator. Announced politely as the value changes."
+		}));
+		return finish$1("kit-character-count", `Practa11y / Character count / ${over ? "over-limit" : "default"}`, theme, children);
+	}
+	function generateErrorSummary(theme, _variant) {
+		const children = [heading1("error-h1", "Error summary", theme)];
+		const summary = kitNode({
+			id: "error-summary-region",
+			name: "Error summary alert",
+			type: "FRAME",
+			x: 24,
+			y: 72,
+			width: 312,
+			height: 168,
+			fills: [solidPaintSurface(theme)],
+			strokes: [{
+				kind: "solid",
+				color: hex$1(theme.fail),
+				visible: true
+			}],
+			strokeWeight: 3,
+			interactive: false,
+			focusable: false,
+			notes: "Alert region at the top of the form. Focus moves here after a failed submit.",
+			children: []
+		});
+		children.push(summary);
+		children.push(heading2("error-h2", "There is a problem", theme, 84));
+		children.push(linkLike(theme, "error-link-account", 124, "Enter an account identifier"), linkLike(theme, "error-link-country", 172, "Select a country"));
+		const email = labelledField({
+			prefix: "error-account",
+			theme,
+			y: 256,
+			label: "Account identifier",
+			value: "",
+			state: "error",
+			error: "Enter an account identifier."
+		});
+		children.push(...email.nodes);
+		return finish$1("kit-error-summary", "Practa11y / Error summary / default", theme, children, "Top-of-form alert with links to fields, plus inline field errors.");
+	}
+	function hex$1(color) {
+		const value = color.replace("#", "");
+		return {
+			r: Number.parseInt(value.slice(0, 2), 16),
+			g: Number.parseInt(value.slice(2, 4), 16),
+			b: Number.parseInt(value.slice(4, 6), 16),
+			a: 1
+		};
+	}
+	function solidPaintSurface(theme) {
+		return {
+			kind: "solid",
+			color: hex$1(theme.surface),
+			visible: true
+		};
+	}
+	function linkLike(theme, id, y, label) {
+		return actionButton({
+			id,
+			name: `${label} link`,
+			x: 36,
+			y,
+			width: 288,
+			height: 44,
+			theme,
+			label,
+			fill: theme.surface,
+			labelFill: theme.primary,
+			stroke: theme.border,
+			notes: "Error summary link moves focus to the matching field."
+		});
+	}
+	function generateHintText(theme, _variant) {
+		const children = [heading1("hint-h1", "Hint text", theme)];
+		const field = labelledField({
+			prefix: "hint",
+			theme,
+			y: 72,
+			label: "Account reference",
+			hint: "This is printed on the front of your welcome letter. It is 10 characters long.",
+			value: "",
+			state: "default",
+			notes: "Hint is programmatically associated with the field."
+		});
+		children.push(...field.nodes);
+		return finish$1("kit-hint-text", "Practa11y / Hint text / default", theme, children);
+	}
+	function generatePasswordInput(theme, variant) {
+		const visible = variant === "visible";
+		const error = variant === "error";
+		const children = [heading1("password-h1", "Password input", theme)];
+		let y = 72;
+		children.push(labelText("password-label", "Password", theme, y));
+		y += 26;
+		children.push(hintText("password-hint", "Paste is allowed. Password managers can fill this field.", theme, y));
+		y += 26;
+		if (error) {
+			children.push(errorText("password-error", "Enter your password.", theme, y));
+			y += 26;
+		}
+		children.push(textControl({
+			id: "password-field",
+			name: "Password field",
+			x: 24,
+			y,
+			width: 208,
+			height: 44,
+			theme,
+			value: visible ? "correct-horse" : "••••••••••••",
+			stroke: error ? theme.fail : theme.border,
+			notes: "Paste allowed. Password manager supported. Autocomplete is on."
+		}));
+		children.push(actionButton({
+			id: "password-toggle",
+			name: visible ? "Hide password button" : "Show password button",
+			x: 244,
+			y,
+			width: 92,
+			height: 44,
+			theme,
+			label: visible ? "Hide" : "Show",
+			fill: theme.surface,
+			labelFill: theme.ink,
+			stroke: theme.border,
+			notes: "Accessible toggle. Does not block paste. WCAG 3.3.8 friendly."
+		}));
+		return finish$1("kit-password-input", `Practa11y / Password input / ${error ? "error" : visible ? "visible" : "hidden"}`, theme, children, "Paste allowed. Password manager supported.");
+	}
+	function generateFileUpload(theme, variant) {
+		const error = variant === "error";
+		const withFiles = variant === "with-files" || error;
+		const children = [heading1("file-h1", "File upload", theme)];
+		let y = 72;
+		children.push(labelText("file-label", "Supporting documents", theme, y));
+		y += 26;
+		children.push(hintText("file-hint", "PDF or PNG, up to 10 MB. Use Choose file or drop files onto the target.", theme, y));
+		y += 26;
+		if (error) {
+			children.push(errorText("file-error", "The selected file is larger than 10 MB.", theme, y));
+			y += 26;
+		}
+		const drop = kitNode({
+			id: "file-dropzone",
+			name: "File upload dropzone",
+			type: "FRAME",
+			x: 24,
+			y,
+			width: 312,
+			height: 120,
+			fills: [{
+				kind: "solid",
+				color: hex$1(theme.surface),
+				visible: true
+			}],
+			strokes: [{
+				kind: "solid",
+				color: hex$1(error ? theme.fail : theme.border),
+				visible: true
+			}],
+			strokeWeight: 2,
+			interactive: false,
+			focusable: false,
+			notes: "Drop target. Single-pointer alternative: Choose file button.",
+			children: [bodyText("file-drop-copy", "Dropzone instructions", "Drop files here or use Choose file.", theme, {
+				x: 40,
+				y: y + 48,
+				width: 280,
+				height: 22
+			})]
+		});
+		children.push(drop);
+		y += 132;
+		children.push(actionButton({
+			id: "file-choose",
+			name: "Choose file button",
+			x: 24,
+			y,
+			width: 148,
+			height: 44,
+			theme,
+			label: "Choose file",
+			fill: theme.primary,
+			labelFill: theme.primaryOn,
+			notes: "Single-pointer alternative for adding a file."
+		}));
+		y += 56;
+		if (withFiles) {
+			children.push(bodyText("file-name", "Uploaded file name", "review-notes.pdf", theme, {
+				x: 24,
+				y: y + 11,
+				width: 180,
+				height: 22
+			}));
+			children.push(actionButton({
+				id: "file-remove",
+				name: "Remove file button",
+				x: 220,
+				y,
+				width: 116,
+				height: 44,
+				theme,
+				label: "Remove",
+				fill: theme.surface,
+				labelFill: theme.ink,
+				stroke: theme.border,
+				notes: "Removes review-notes.pdf from the upload list."
+			}));
+		}
+		return finish$1("kit-file-upload", `Practa11y / File upload / ${error ? "error" : withFiles ? "with-files" : "default"}`, theme, children);
+	}
+	function generateButton(theme, variant) {
+		var _styles$variant;
+		const children = [heading1("button-h1", "Button", theme)];
+		const y = 80;
+		if (variant === "icon") {
+			children.push(actionButton({
+				id: "button-icon",
+				name: "Close dialog icon button",
+				x: 24,
+				y,
+				width: 44,
+				height: 44,
+				theme,
+				label: "×",
+				fill: theme.surface,
+				labelFill: theme.ink,
+				stroke: theme.border,
+				notes: "Accessible name: Close dialog. 44×44 target."
+			}));
+			children.push(bodyText("button-icon-name", "Icon button accessible name", "Close dialog", theme, {
+				x: 80,
+				y: 91,
+				width: 200,
+				height: 22
+			}));
+			return finish$1("kit-button", "Practa11y / Button / icon", theme, children);
+		}
+		const styles = {
+			primary: {
+				fill: theme.primary,
+				labelFill: theme.primaryOn,
+				stroke: theme.primary,
+				label: "Continue",
+				notes: "Primary action."
+			},
+			secondary: {
+				fill: theme.surface,
+				labelFill: theme.ink,
+				stroke: theme.border,
+				label: "Save draft",
+				notes: "Secondary action."
+			},
+			destructive: {
+				fill: theme.fail,
+				labelFill: theme.failOn,
+				stroke: theme.fail,
+				label: "Delete item",
+				notes: "Destructive action. Confirm before irreversible change."
+			},
+			ghost: {
+				fill: theme.surface,
+				labelFill: theme.primary,
+				stroke: theme.primary,
+				label: "Learn more",
+				notes: "Ghost action with a visible 3:1 border."
+			},
+			disabled: {
+				fill: theme.raised,
+				labelFill: theme.ink,
+				stroke: theme.border,
+				label: "Continue",
+				notes: "Disabled. Not in the Tab order. Contrast stays at AAA.",
+				interactive: false,
+				focusable: false
+			},
+			loading: {
+				fill: theme.primary,
+				labelFill: theme.primaryOn,
+				stroke: theme.primary,
+				label: "Saving…",
+				notes: "Loading state. Announce progress politely and keep the control named."
+			}
+		};
+		const style = (_styles$variant = styles[variant]) !== null && _styles$variant !== void 0 ? _styles$variant : styles.primary;
+		if (!style) return finish$1("kit-button", "Practa11y / Button / primary", theme, children);
+		children.push(actionButton(_objectSpread2(_objectSpread2({
+			id: `button-${variant}`,
+			name: `${style.label} button`,
+			x: 24,
+			y,
+			width: 168,
+			height: 44,
+			theme,
+			label: style.label,
+			fill: style.fill,
+			labelFill: style.labelFill,
+			stroke: style.stroke,
+			notes: style.notes
+		}, style.interactive !== void 0 ? { interactive: style.interactive } : {}), style.focusable !== void 0 ? { focusable: style.focusable } : {})));
+		return finish$1("kit-button", `Practa11y / Button / ${styles[variant] ? variant : "primary"}`, theme, children);
+	}
+	function generateFormComponent(id, theme, variant) {
+		switch (id) {
+			case "text-input": return generateTextInput(theme, variant);
+			case "textarea": return generateTextarea(theme, variant);
+			case "select": return generateSelect(theme, variant);
+			case "checkbox-group": return generateCheckboxGroup(theme, variant);
+			case "radio-group": return generateRadioGroup(theme, variant);
+			case "date-input": return generateDateInput(theme, variant);
+			case "character-count": return generateCharacterCount(theme, variant);
+			case "error-summary": return generateErrorSummary(theme, variant);
+			case "hint-text": return generateHintText(theme, variant);
+			case "password-input": return generatePasswordInput(theme, variant);
+			case "file-upload": return generateFileUpload(theme, variant);
+			case "button": return generateButton(theme, variant);
+			default: throw new Error(`Unknown form component: ${id}`);
+		}
+	}
+	// src/kit/navigation.ts
+	function finish(id, title, theme, children, notes) {
+		return wrapComponent(id, title, theme, Math.max(maxBottom(children) + 24, 160), children, notes);
+	}
+	function generateSkipLink(theme, _variant) {
+		return finish("kit-skip-link", "Practa11y / Skip link / focus", theme, [
+			heading1("skip-h1", "Skip link", theme),
+			bodyText("skip-note", "Skip link guidance", "The first Tab stop reveals this link and moves focus to main content.", theme, {
+				x: 24,
+				y: 72,
+				width: 312,
+				height: 44
+			}, { muted: true }),
+			linkControl({
+				id: "skip-link",
+				name: "Skip to main content link",
+				x: 24,
+				y: 128,
+				width: 220,
+				height: 44,
+				theme,
+				label: "Skip to main content",
+				notes: "Visible on focus. Target is at least 44×44. Moves focus to the main landmark."
+			})
+		]);
+	}
+	function generateHeaderNav(theme, variant) {
+		const mobile = variant === "mobile";
+		const children = [heading1("nav-h1", "Primary navigation", theme)];
+		const bar = kitNode({
+			id: "nav-bar",
+			name: "Primary navigation bar",
+			type: "FRAME",
+			x: 24,
+			y: 72,
+			width: 312,
+			height: mobile ? 168 : 120,
+			fills: [{
+				kind: "solid",
+				color: hex(theme.surface),
+				visible: true
+			}],
+			strokes: [{
+				kind: "solid",
+				color: hex(theme.border),
+				visible: true
+			}],
+			strokeWeight: 2,
+			interactive: false,
+			focusable: false,
+			notes: "Page landmark with primary navigation. Current page is marked.",
+			children: []
+		});
+		children.push(bar);
+		children.push(kitText({
+			id: "nav-brand",
+			name: "Product name",
+			x: 36,
+			y: 84,
+			width: 160,
+			height: 22,
+			characters: "Practa11y",
+			fill: theme.ink,
+			fontSize: 16,
+			fontWeight: 700
+		}));
+		children.push(actionButton({
+			id: "nav-menu",
+			name: "Menu button",
+			x: 236,
+			y: 80,
+			width: 88,
+			height: 44,
+			theme,
+			label: "Menu",
+			fill: theme.surface,
+			labelFill: theme.ink,
+			stroke: theme.border,
+			notes: "Responsive menu trigger. 44×44 target. Expands the primary navigation."
+		}));
+		if (mobile) children.push(linkControl({
+			id: "nav-home",
+			x: 36,
+			y: 132,
+			width: 120,
+			height: 44,
+			theme,
+			label: "Home"
+		}), linkControl({
+			id: "nav-forms",
+			x: 36,
+			y: 180,
+			width: 120,
+			height: 44,
+			theme,
+			label: "Forms",
+			current: true
+		}));
+		else children.push(linkControl({
+			id: "nav-home",
+			x: 36,
+			y: 132,
+			width: 88,
+			height: 44,
+			theme,
+			label: "Home"
+		}), linkControl({
+			id: "nav-forms",
+			x: 132,
+			y: 132,
+			width: 96,
+			height: 44,
+			theme,
+			label: "Forms",
+			current: true
+		}), linkControl({
+			id: "nav-guides",
+			x: 236,
+			y: 132,
+			width: 88,
+			height: 44,
+			theme,
+			label: "Guides"
+		}));
+		return finish("kit-header-nav", `Practa11y / Primary navigation / ${mobile ? "mobile" : "desktop"}`, theme, children);
+	}
+	function hex(color) {
+		const value = color.replace("#", "");
+		return {
+			r: Number.parseInt(value.slice(0, 2), 16),
+			g: Number.parseInt(value.slice(2, 4), 16),
+			b: Number.parseInt(value.slice(4, 6), 16),
+			a: 1
+		};
+	}
+	function generateBreadcrumbs(theme, _variant) {
+		return finish("kit-breadcrumbs", "Practa11y / Breadcrumbs / default", theme, [
+			heading1("crumb-h1", "Breadcrumbs", theme),
+			bodyText("crumb-note", "Breadcrumb guidance", "Navigation landmark. Separators are decorative.", theme, {
+				x: 24,
+				y: 72,
+				width: 312,
+				height: 22
+			}, {
+				muted: true,
+				notes: "nav landmark named Breadcrumb."
+			}),
+			linkControl({
+				id: "crumb-home",
+				x: 24,
+				y: 108,
+				width: 88,
+				height: 44,
+				theme,
+				label: "Home"
+			}),
+			kitText({
+				id: "crumb-sep-1",
+				name: "Breadcrumb separator",
+				x: 116,
+				y: 119,
+				width: 16,
+				height: 22,
+				characters: "/",
+				fill: theme.ink,
+				fontSize: 16,
+				notes: "Decorative separator. Hidden from the accessibility tree."
+			}),
+			linkControl({
+				id: "crumb-forms",
+				x: 136,
+				y: 108,
+				width: 96,
+				height: 44,
+				theme,
+				label: "Forms"
+			}),
+			kitText({
+				id: "crumb-sep-2",
+				name: "Breadcrumb separator",
+				x: 236,
+				y: 119,
+				width: 16,
+				height: 22,
+				characters: "/",
+				fill: theme.ink,
+				fontSize: 16,
+				notes: "Decorative separator. Hidden from the accessibility tree."
+			}),
+			linkControl({
+				id: "crumb-current",
+				x: 24,
+				y: 160,
+				width: 140,
+				height: 44,
+				theme,
+				label: "Text input",
+				current: true
+			})
+		]);
+	}
+	function generatePagination(theme, _variant) {
+		return finish("kit-pagination", "Practa11y / Pagination / default", theme, [
+			heading1("page-h1", "Pagination", theme),
+			linkControl({
+				id: "page-prev",
+				x: 24,
+				y: 80,
+				width: 108,
+				height: 44,
+				theme,
+				label: "Previous",
+				notes: "Previous page. Accessible name: Previous page."
+			}),
+			linkControl({
+				id: "page-1",
+				x: 140,
+				y: 80,
+				width: 44,
+				height: 44,
+				theme,
+				label: "1",
+				notes: "Page 1."
+			}),
+			linkControl({
+				id: "page-2",
+				x: 192,
+				y: 80,
+				width: 44,
+				height: 44,
+				theme,
+				label: "2",
+				current: true,
+				notes: "Current page. aria-current=\"page\". Accessible name: Page 2."
+			}),
+			linkControl({
+				id: "page-3",
+				x: 244,
+				y: 80,
+				width: 44,
+				height: 44,
+				theme,
+				label: "3",
+				notes: "Page 3."
+			}),
+			linkControl({
+				id: "page-next",
+				x: 24,
+				y: 136,
+				width: 88,
+				height: 44,
+				theme,
+				label: "Next",
+				notes: "Next page. Accessible name: Next page."
+			})
+		]);
+	}
+	function generateSideNav(theme, _variant) {
+		return finish("kit-side-nav", "Practa11y / Side navigation / default", theme, [
+			heading1("side-h1", "Side navigation", theme),
+			heading2("side-h2-forms", "Forms", theme, 72),
+			linkControl({
+				id: "side-text",
+				x: 24,
+				y: 108,
+				width: 312,
+				height: 44,
+				theme,
+				label: "Text input",
+				current: true
+			}),
+			linkControl({
+				id: "side-select",
+				x: 40,
+				y: 160,
+				width: 296,
+				height: 44,
+				theme,
+				label: "Select",
+				notes: "Nested section link."
+			}),
+			heading2("side-h2-nav", "Navigation", theme, 216),
+			linkControl({
+				id: "side-skip",
+				x: 24,
+				y: 252,
+				width: 312,
+				height: 44,
+				theme,
+				label: "Skip link"
+			})
+		]);
+	}
+	function generateFooter(theme, _variant) {
+		return finish("kit-footer", "Practa11y / Site information / default", theme, [
+			heading1("footer-h1", "Site information", theme),
+			heading2("footer-h2-help", "Help", theme, 72),
+			linkControl({
+				id: "footer-guides",
+				x: 24,
+				y: 108,
+				width: 120,
+				height: 44,
+				theme,
+				label: "Guides"
+			}),
+			linkControl({
+				id: "footer-contact",
+				x: 156,
+				y: 108,
+				width: 120,
+				height: 44,
+				theme,
+				label: "Contact"
+			}),
+			heading2("footer-h2-legal", "Legal", theme, 164),
+			linkControl({
+				id: "footer-privacy",
+				x: 24,
+				y: 200,
+				width: 140,
+				height: 44,
+				theme,
+				label: "Privacy"
+			}),
+			linkControl({
+				id: "footer-a11y",
+				x: 24,
+				y: 252,
+				width: 220,
+				height: 44,
+				theme,
+				label: "Accessibility",
+				notes: "High-contrast accessibility statement link."
+			}),
+			bodyText("footer-maintainer", "Maintainer", "Maintained by PRACTA11Y LTD.", theme, {
+				x: 24,
+				y: 308,
+				width: 312,
+				height: 22
+			}, { muted: true })
+		], "Footer landmark with grouped links and high-contrast legal and accessibility links.");
+	}
+	function generateBackLink(theme, _variant) {
+		return finish("kit-back-link", "Practa11y / Back link / default", theme, [heading1("back-h1", "Back link", theme), linkControl({
+			id: "back-link",
+			x: 24,
+			y: 80,
+			width: 96,
+			height: 44,
+			theme,
+			label: "Back",
+			notes: "Concise label. 44×44 target. Returns to the previous step."
+		})]);
+	}
+	function generateNavigationComponent(id, theme, variant) {
+		switch (id) {
+			case "skip-link": return generateSkipLink(theme, variant);
+			case "header-nav": return generateHeaderNav(theme, variant);
+			case "breadcrumbs": return generateBreadcrumbs(theme, variant);
+			case "pagination": return generatePagination(theme, variant);
+			case "side-nav": return generateSideNav(theme, variant);
+			case "footer": return generateFooter(theme, variant);
+			case "back-link": return generateBackLink(theme, variant);
+			default: throw new Error(`Unknown navigation component: ${id}`);
+		}
+	}
+	// src/kit/stamps.ts
+	var FORM_LANDMARK = {
+		kind: "landmark",
+		role: "form",
+		label: "Form"
+	};
+	function stampsFor(componentId, variant) {
+		switch (componentId) {
+			case "text-input": return [
+				FORM_LANDMARK,
+				{
+					kind: "speech",
+					accessibleName: "Account identifier",
+					role: "textbox",
+					state: variant,
+					live: "off"
+				},
+				{
+					kind: "target",
+					width: 312,
+					height: 44,
+					draggingAlternative: "Not a dragging control."
+				},
+				{
+					kind: "contrast",
+					foreground: "#10202B",
+					background: "#FFFFFF",
+					sampleLabel: "Input value"
+				},
+				{
+					kind: "focus",
+					keyNote: "Tab",
+					note: "Text input shows a 3 px focus ring."
+				}
+			];
+			case "textarea": return [
+				FORM_LANDMARK,
+				{
+					kind: "speech",
+					accessibleName: "Project notes",
+					role: "textbox",
+					state: variant,
+					live: "off"
+				},
+				{
+					kind: "target",
+					width: 312,
+					height: 120,
+					draggingAlternative: "Not a dragging control."
+				}
+			];
+			case "select": return [
+				FORM_LANDMARK,
+				{
+					kind: "speech",
+					accessibleName: "Country",
+					role: "combobox",
+					state: variant,
+					live: "off"
+				},
+				{
+					kind: "focus",
+					keyNote: "Arrow",
+					note: "Native-style select opens with Arrow keys or Enter."
+				}
+			];
+			case "checkbox-group": return [
+				FORM_LANDMARK,
+				{
+					kind: "speech",
+					accessibleName: "Contact preferences",
+					role: "group",
+					state: "fieldset with legend",
+					live: "off"
+				},
+				{
+					kind: "target",
+					width: 312,
+					height: 44,
+					draggingAlternative: "Each option is a 44 px hit area."
+				}
+			];
+			case "radio-group": return [
+				FORM_LANDMARK,
+				{
+					kind: "speech",
+					accessibleName: "Delivery speed",
+					role: "radiogroup",
+					state: "fieldset with legend",
+					live: "off"
+				},
+				{
+					kind: "focus",
+					keyNote: "Arrow",
+					note: "Arrow keys move between radio options."
+				}
+			];
+			case "date-input": return [
+				FORM_LANDMARK,
+				{
+					kind: "speech",
+					accessibleName: "Start date",
+					role: "group",
+					state: variant,
+					live: "off"
+				},
+				{
+					kind: "heading",
+					level: "H1",
+					text: "Date input",
+					outline: ["H1"]
+				}
+			];
+			case "character-count": return [FORM_LANDMARK, {
+				kind: "speech",
+				accessibleName: "Short bio",
+				role: "textbox",
+				state: variant,
+				live: "polite"
+			}];
+			case "error-summary": return [
+				FORM_LANDMARK,
+				{
+					kind: "speech",
+					accessibleName: "There is a problem",
+					role: "alert",
+					state: "error summary",
+					live: "assertive"
+				},
+				{
+					kind: "focus",
+					keyNote: "Tab",
+					note: "Move focus to the error summary after submit."
+				}
+			];
+			case "hint-text": return [FORM_LANDMARK, {
+				kind: "speech",
+				accessibleName: "Account reference",
+				role: "textbox",
+				state: "hint associated",
+				live: "off"
+			}];
+			case "password-input": return [
+				FORM_LANDMARK,
+				{
+					kind: "speech",
+					accessibleName: "Password",
+					role: "textbox",
+					state: "paste allowed",
+					live: "off"
+				},
+				{
+					kind: "target",
+					width: 88,
+					height: 44,
+					draggingAlternative: "Show and hide is a button, not a drag."
+				}
+			];
+			case "file-upload": return [
+				FORM_LANDMARK,
+				{
+					kind: "speech",
+					accessibleName: "Choose file",
+					role: "button",
+					state: variant,
+					live: "off"
+				},
+				{
+					kind: "target",
+					width: 312,
+					height: 44,
+					draggingAlternative: "Single-pointer alternative: Choose file button."
+				}
+			];
+			case "button": return [
+				{
+					kind: "speech",
+					accessibleName: variant === "icon" ? "Close dialog" : "Continue",
+					role: "button",
+					state: variant,
+					live: variant === "loading" ? "polite" : "off"
+				},
+				{
+					kind: "target",
+					width: variant === "icon" ? 44 : 160,
+					height: 44,
+					draggingAlternative: "Not a dragging control."
+				},
+				{
+					kind: "contrast",
+					foreground: "#FFFFFF",
+					background: "#0C5F5A",
+					sampleLabel: "Primary button label"
+				}
+			];
+			case "skip-link": return [
+				{
+					kind: "landmark",
+					role: "main",
+					label: "Main content"
+				},
+				{
+					kind: "speech",
+					accessibleName: "Skip to main content",
+					role: "link",
+					state: "visible on focus",
+					live: "off"
+				},
+				{
+					kind: "focus",
+					keyNote: "Tab",
+					note: "Skip link is the first Tab stop and becomes visible on focus."
+				}
+			];
+			case "header-nav": return [
+				{
+					kind: "landmark",
+					role: "header",
+					label: "Primary navigation"
+				},
+				{
+					kind: "landmark",
+					role: "nav",
+					label: "Primary"
+				},
+				{
+					kind: "focus",
+					keyNote: "Tab",
+					note: "Current page link keeps a visible focus ring."
+				}
+			];
+			case "breadcrumbs": return [{
+				kind: "landmark",
+				role: "nav",
+				label: "Breadcrumb"
+			}, {
+				kind: "speech",
+				accessibleName: "Text input",
+				role: "link",
+				state: "aria-current=\"page\"",
+				live: "off"
+			}];
+			case "pagination": return [{
+				kind: "landmark",
+				role: "nav",
+				label: "Pagination"
+			}, {
+				kind: "target",
+				width: 44,
+				height: 44,
+				draggingAlternative: "Use Previous and Next links."
+			}];
+			case "side-nav": return [{
+				kind: "landmark",
+				role: "nav",
+				label: "Section"
+			}, {
+				kind: "heading",
+				level: "H2",
+				text: "Forms",
+				outline: ["H1", "H2"]
+			}];
+			case "footer": return [{
+				kind: "landmark",
+				role: "footer",
+				label: "Site information"
+			}, {
+				kind: "contrast",
+				foreground: "#10202B",
+				background: "#FFFFFF",
+				sampleLabel: "Accessibility statement link"
+			}];
+			case "back-link": return [
+				{
+					kind: "speech",
+					accessibleName: "Back",
+					role: "link",
+					state: "enabled",
+					live: "off"
+				},
+				{
+					kind: "target",
+					width: 88,
+					height: 44,
+					draggingAlternative: "Not a dragging control."
+				},
+				{
+					kind: "focus",
+					keyNote: "Tab",
+					note: "Back link uses a 3 px focus ring."
+				}
+			];
+		}
+	}
+	// src/kit/generate.ts
+	var FORM_IDS = /* @__PURE__ */ new Set([
+		"text-input",
+		"textarea",
+		"select",
+		"checkbox-group",
+		"radio-group",
+		"date-input",
+		"character-count",
+		"error-summary",
+		"hint-text",
+		"password-input",
+		"file-upload",
+		"button"
+	]);
+	function generateKitComponent(componentId, options = {}) {
+		var _options$theme;
+		if (!isKitComponentId(componentId)) throw new Error(`Unknown Practa11y kit component: ${componentId}`);
+		const item = getKitItem(componentId);
+		if (!item) throw new Error(`Unknown Practa11y kit component: ${componentId}`);
+		const themeName = (_options$theme = options.theme) !== null && _options$theme !== void 0 ? _options$theme : "light";
+		const variant = resolveVariant(item, options.variant);
+		const theme = kitTheme(themeName);
+		const node = FORM_IDS.has(item.id) ? generateFormComponent(item.id, theme, variant) : generateNavigationComponent(item.id, theme, variant);
+		const document = documentFromNode(node, "Practa11y Kit");
+		document.pageName = "Practa11y Kit";
+		const stamps = options.includeStamps === false ? [] : stampsFor(item.id, variant);
+		return {
+			id: item.id,
+			category: item.category,
+			name: item.name,
+			variant,
+			theme: themeName,
+			node,
+			document,
+			stamps
+		};
+	}
+	// src/plugin/insert-kit.ts
+	var FONT_REGULAR = {
+		family: "Inter",
+		style: "Regular"
+	};
+	var FONT_BOLD = {
+		family: "Inter",
+		style: "Bold"
+	};
+	async function loadFonts() {
+		await Promise.all([figma.loadFontAsync(FONT_REGULAR), figma.loadFontAsync(FONT_BOLD)]);
+	}
+	function paintHex(node, kind) {
+		const solid = [...kind === "fills" ? node.fills : node.strokes].reverse().find((paint) => paint.visible !== false && paint.kind === "solid" && paint.color);
+		if (!(solid === null || solid === void 0 ? void 0 : solid.color)) return;
+		return rgbToHex$1(solid.color);
+	}
+	function applyBox(target, node, originX, originY) {
+		target.name = node.name;
+		target.x = node.x - originX;
+		target.y = node.y - originY;
+		if ("resize" in target) target.resize(Math.max(node.width, 1), Math.max(node.height, 1));
+		if ("opacity" in target) target.opacity = node.opacity;
+		target.visible = node.visible;
+	}
+	async function renderNode(node, parent, originX, originY) {
+		if (node.type === "TEXT") {
+			var _node$fontWeight, _node$fontSize, _node$characters;
+			const text = figma.createText();
+			text.fontName = ((_node$fontWeight = node.fontWeight) !== null && _node$fontWeight !== void 0 ? _node$fontWeight : 400) >= 700 ? FONT_BOLD : FONT_REGULAR;
+			text.fontSize = (_node$fontSize = node.fontSize) !== null && _node$fontSize !== void 0 ? _node$fontSize : 16;
+			text.characters = (_node$characters = node.characters) !== null && _node$characters !== void 0 ? _node$characters : node.name;
+			const fill = paintHex(node, "fills");
+			text.fills = fill ? [{
+				type: "SOLID",
+				color: hexToRgb01(fill)
+			}] : [];
+			text.textAutoResize = "NONE";
+			applyBox(text, node, originX, originY);
+			parent.appendChild(text);
+			return text;
+		}
+		const frame = node.type === "COMPONENT" && parent.type !== "COMPONENT" ? figma.createComponent() : figma.createFrame();
+		applyBox(frame, node, originX, originY);
+		const fill = paintHex(node, "fills");
+		frame.fills = fill ? [{
+			type: "SOLID",
+			color: hexToRgb01(fill)
+		}] : [];
+		const stroke = paintHex(node, "strokes");
+		frame.strokes = stroke ? [{
+			type: "SOLID",
+			color: hexToRgb01(stroke)
+		}] : [];
+		frame.strokeWeight = node.strokeWeight;
+		frame.clipsContent = false;
+		parent.appendChild(frame);
+		for (const child of node.children) await renderNode(child, frame, node.x, node.y);
+		return frame;
+	}
+	function placementOrigin() {
+		const selection = figma.currentPage.selection[0];
+		if (selection && "x" in selection && "width" in selection) return {
+			x: selection.x + selection.width + 48,
+			y: selection.y
+		};
+		return {
+			x: 80,
+			y: 80
+		};
+	}
+	async function insertKitComponent(request) {
+		if (figma.editorType === "dev") throw new Error("Dev Mode can inspect the kit. Switch to Design Mode to insert components.");
+		await loadFonts();
+		const generated = generateKitComponent(request.componentId, {
+			variant: request.variant,
+			theme: request.theme,
+			includeStamps: request.includeStamps
+		});
+		const origin = placementOrigin();
+		const host = figma.createFrame();
+		host.name = generated.node.name;
+		host.fills = [];
+		host.x = origin.x;
+		host.y = origin.y;
+		host.resize(generated.node.width, generated.node.height);
+		figma.currentPage.appendChild(host);
+		const rendered = await renderNode(generated.node, host, 0, 0);
+		rendered.x = 0;
+		rendered.y = 0;
+		host.resize(generated.node.width, generated.node.height);
+		host.name = generated.node.name;
+		figma.currentPage.selection = [host];
+		figma.viewport.scrollAndZoomIntoView([host]);
+		if (request.includeStamps) {
+			for (const stamp of generated.stamps) await insertStamp(stamp);
+			figma.currentPage.selection = [host];
+		}
+		return {
+			name: generated.node.name,
+			variant: generated.variant
 		};
 	}
 	// src/plugin/main.ts
@@ -2096,8 +4300,8 @@
 		});
 	}
 	figma.showUI(__html__, {
-		width: 440,
-		height: 740,
+		width: 460,
+		height: 780,
 		themeColors: true,
 		title: "Practa11y A11y Kit"
 	});
@@ -2125,6 +4329,21 @@
 				case "request-selection":
 					publishSelection();
 					break;
+				case "insert-kit-component": {
+					const result = await insertKitComponent(message.payload);
+					post({
+						type: "kit-inserted",
+						componentId: message.payload.componentId,
+						name: result.name,
+						variant: result.variant
+					});
+					post({
+						type: "status",
+						message: `Inserted ${result.name} on the canvas.`
+					});
+					publishSelection();
+					break;
+				}
 				case "insert-stamp": {
 					const result = await insertStamp(message.payload);
 					post({

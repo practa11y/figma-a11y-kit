@@ -17,9 +17,11 @@ import type { StampKind } from "../rules/catalog";
 import type { StampSpec } from "../annotations/types";
 import type { ThemeName } from "../tokens/palette";
 import type { DesignCheckFinding, DesignCheckReport } from "../checks/types";
+import { searchKit, getKitItem } from "../kit/catalog";
+import type { KitCatalogItem, KitCategory, KitComponentId, KitGenerated } from "../kit/types";
 import { createBridge } from "./bridge";
 
-type TabId = "annotate" | "rules" | "check";
+type TabId = "annotate" | "kit" | "rules" | "check";
 
 const FAMILIES: Array<{ kind: StampKind; label: string; hint: string }> = [
   { kind: "landmark", label: "Region pins", hint: "Landmarks and page regions" },
@@ -80,6 +82,12 @@ export function startApp(root: HTMLElement): void {
   let previewStamps: StampSpec[] = [];
   let ruleQuery = "";
   let ruleLevel: WcagLevel | "all" = "all";
+  let kitQuery = "";
+  let kitCategory: KitCategory | "all" = "all";
+  let kitSelected: KitComponentId = "text-input";
+  let kitVariant = "default";
+  let kitIncludeStamps = true;
+  let previewKit: KitGenerated | null = null;
 
   const form = {
     landmarkRole: "main" as LandmarkRole,
@@ -594,6 +602,166 @@ export function startApp(root: HTMLElement): void {
     return wrap;
   };
 
+  const renderKit = (): HTMLElement => {
+    const panel = el("section", { id: "panel-kit", role: "tabpanel", "aria-labelledby": "tab-kit" });
+    panel.append(
+      el("p", {
+        class: "muted",
+        text: "Insert original Practa11y form and navigation components. Each generated frame includes labels, 44 px targets, and a 3 px focus ring.",
+      }),
+    );
+
+    const filters = el("div", { class: "filters kit-filters" });
+    const search = el("input", {
+      id: "kit-search",
+      type: "search",
+      value: kitQuery,
+      "aria-label": "Search kit components",
+    }) as HTMLInputElement;
+    search.addEventListener("input", () => {
+      kitQuery = search.value;
+      render();
+      const again = root.querySelector("#kit-search");
+      if (again instanceof HTMLInputElement) {
+        again.focus();
+        again.setSelectionRange(kitQuery.length, kitQuery.length);
+      }
+    });
+    const category = el("select", { id: "kit-category", "aria-label": "Filter kit by category" }) as HTMLSelectElement;
+    category.append(
+      ...[
+        ["all", "All"],
+        ["forms", "Forms"],
+        ["navigation", "Navigation"],
+      ].map(([value, label]) => {
+        const option = document.createElement("option");
+        option.value = value ?? "all";
+        option.textContent = label ?? "All";
+        option.selected = option.value === kitCategory;
+        return option;
+      }),
+    );
+    category.addEventListener("change", () => {
+      kitCategory = category.value as KitCategory | "all";
+      render();
+    });
+    filters.append(search, category);
+    panel.append(filters);
+
+    const results = searchKit(kitQuery, kitCategory);
+    panel.append(el("p", { class: "muted", id: "kit-count", text: `${results.length} component${results.length === 1 ? "" : "s"}` }));
+
+    const list = el("div", { class: "kit-list", role: "listbox", "aria-label": "Kit components" });
+    for (const item of results) {
+      const option = el("button", {
+        class: "kit-item",
+        type: "button",
+        role: "option",
+        id: `kit-item-${item.id}`,
+        "aria-selected": item.id === kitSelected ? "true" : "false",
+      });
+      option.append(
+        el("strong", { text: item.name }),
+        el("div", { class: "muted", text: `${item.category === "forms" ? "Forms" : "Navigation"} · ${item.summary}` }),
+      );
+      option.addEventListener("click", () => {
+        selectKitItem(item);
+        render();
+        root.querySelector<HTMLElement>(`#kit-item-${item.id}`)?.focus();
+      });
+      option.addEventListener("keydown", (event) => {
+        const index = results.findIndex((entry) => entry.id === item.id);
+        let nextIndex: number;
+        if (event.key === "ArrowDown") {
+          nextIndex = Math.min(results.length - 1, index + 1);
+        } else if (event.key === "ArrowUp") {
+          nextIndex = Math.max(0, index - 1);
+        } else if (event.key === "Home") {
+          nextIndex = 0;
+        } else if (event.key === "End") {
+          nextIndex = results.length - 1;
+        } else {
+          return;
+        }
+        event.preventDefault();
+        const next = results[nextIndex];
+        if (next) {
+          selectKitItem(next);
+          render();
+          root.querySelector<HTMLElement>(`#kit-item-${next.id}`)?.focus();
+        }
+      });
+      list.append(option);
+    }
+    panel.append(list);
+
+    const selected = getKitItem(kitSelected) ?? results[0];
+    if (selected) {
+      if (!selected.variants.some((variant) => variant.id === kitVariant)) {
+        kitVariant = selected.defaultVariant;
+      }
+      const detail = el("div", { class: "kit-detail" });
+      detail.append(el("h2", { text: selected.name }), el("p", { class: "muted", text: selected.summary }));
+      const variant = el("select", { id: "kit-variant", "aria-label": `Variant for ${selected.name}` }) as HTMLSelectElement;
+      variant.append(
+        ...selected.variants.map((entry) => {
+          const option = document.createElement("option");
+          option.value = entry.id;
+          option.textContent = entry.label;
+          option.selected = entry.id === kitVariant;
+          return option;
+        }),
+      );
+      variant.addEventListener("change", () => {
+        kitVariant = variant.value;
+        render();
+      });
+      const variantWrap = el("div", { class: "field" });
+      variantWrap.append(el("label", { for: "kit-variant", text: "Variant" }), variant);
+      detail.append(variantWrap);
+
+      const stampToggle = el("input", {
+        id: "kit-stamps",
+        type: "checkbox",
+      }) as HTMLInputElement;
+      stampToggle.checked = kitIncludeStamps;
+      stampToggle.addEventListener("change", () => {
+        kitIncludeStamps = stampToggle.checked;
+      });
+      const stampLabel = el("label", { for: "kit-stamps", text: "Include Practa11y annotation stamps" });
+      const stampRow = el("div", { class: "kit-stamp-row" }, [stampToggle, stampLabel]);
+      detail.append(stampRow);
+
+      const insert = el("button", { class: "primary", type: "button", id: "insert-kit", text: "Insert component" });
+      insert.addEventListener("click", () => {
+        if (selection && !selection.canMutateCanvas) {
+          setStatus("Dev Mode can inspect. Switch to Design Mode to insert kit components.");
+          return;
+        }
+        bridge.post({
+          type: "insert-kit-component",
+          payload: {
+            componentId: selected.id,
+            variant: kitVariant,
+            includeStamps: kitIncludeStamps,
+            theme,
+          },
+        });
+      });
+      detail.append(el("div", { class: "actions" }, [insert]));
+      panel.append(detail);
+    } else {
+      panel.append(el("p", { class: "muted", text: "No kit components match that search." }));
+    }
+    return panel;
+  };
+
+  const selectKitItem = (item: KitCatalogItem) => {
+    kitSelected = item.id;
+    kitVariant = item.defaultVariant;
+    setStatus(`${item.name} selected. Choose a variant, then insert the component.`);
+  };
+
   const renderPreview = (): HTMLElement => {
     const canvas = el("aside", { class: "preview-canvas", "aria-label": "Browser preview canvas" });
     canvas.append(
@@ -614,6 +782,14 @@ export function startApp(root: HTMLElement): void {
       );
     }
     canvas.append(frame);
+    if (previewKit) {
+      const kitCard = el("article", { class: "stamp-card" });
+      kitCard.append(
+        el("h3", { text: previewKit.node.name }),
+        el("p", { text: `${previewKit.name} · ${previewKit.variant} · ${previewKit.stamps.length} annotation stamp${previewKit.stamps.length === 1 ? "" : "s"}` }),
+      );
+      canvas.append(kitCard);
+    }
     const log = el("div", { class: "stamp-log" });
     log.append(el("h3", { text: "Practa11y Annotations" }));
     if (previewStamps.length === 0) {
@@ -713,7 +889,8 @@ export function startApp(root: HTMLElement): void {
     const tabs = el("div", { class: "tabs", role: "tablist", "aria-label": "Plugin sections" });
     const tabDefs: Array<[TabId, string]> = [
       ["annotate", "Annotate"],
-      ["rules", "WCAG 2.2 Rules"],
+      ["kit", "Kit"],
+      ["rules", "Rules"],
       ["check", "Checks"],
     ];
     for (const [id, label] of tabDefs) {
@@ -760,6 +937,8 @@ export function startApp(root: HTMLElement): void {
     const main = el("main", { id: "main", class: "panel" });
     if (tab === "annotate") {
       main.append(renderAnnotate());
+    } else if (tab === "kit") {
+      main.append(renderKit());
     } else if (tab === "rules") {
       main.append(renderRules());
     } else {
@@ -794,6 +973,11 @@ export function startApp(root: HTMLElement): void {
       case "stamp-inserted":
         setStatus(`Inserted ${message.name}.`);
         break;
+      case "kit-inserted":
+        tab = "kit";
+        setStatus(`Inserted ${message.name}.`);
+        render();
+        break;
       case "quick-check-result":
         findings = message.findings;
         tab = "check";
@@ -819,6 +1003,11 @@ export function startApp(root: HTMLElement): void {
   window.addEventListener("practa11y-preview-stamp", (event) => {
     const detail = (event as CustomEvent<StampSpec>).detail;
     previewStamps = [...previewStamps, detail];
+    render();
+  });
+
+  window.addEventListener("practa11y-preview-kit", (event) => {
+    previewKit = (event as CustomEvent<KitGenerated>).detail;
     render();
   });
 

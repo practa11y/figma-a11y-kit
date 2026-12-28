@@ -38,6 +38,23 @@ describe("message protocol", () => {
     expect(() => deserializeMessage(JSON.stringify({ type: "nope" }))).toThrow(/Unknown/);
   });
 
+  it("round-trips kit insertion messages", () => {
+    const message = {
+      type: "insert-kit-component" as const,
+      payload: {
+        componentId: "text-input" as const,
+        variant: "error",
+        includeStamps: true,
+        theme: "light" as const,
+      },
+    };
+    expect(isUiToPluginMessage(message)).toBe(true);
+    expect(deserializeMessage(serializeMessage(message))).toEqual(message);
+    expect(isPluginToUiMessage({ type: "kit-inserted", componentId: "text-input", name: "Text input", variant: "error" })).toBe(
+      true,
+    );
+  });
+
   it("round-trips design-check and focus-node messages", () => {
     expect(isUiToPluginMessage({ type: "run-design-checks" })).toBe(true);
     expect(isUiToPluginMessage({ type: "focus-node", nodeId: "12:4" })).toBe(true);

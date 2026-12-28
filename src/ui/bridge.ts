@@ -13,6 +13,7 @@ import type { SelectionSnapshot } from "../shared/selection";
 import type { ThemeName } from "../tokens/palette";
 import type { DesignNode } from "../checks/types";
 import { MOCK_SELECTION, PREVIEW_DOCUMENT } from "./mock";
+import { generateKitComponent } from "../kit/generate";
 
 function findPreviewNode(nodes: DesignNode[], nodeId: string): DesignNode | undefined {
   for (const node of nodes) {
@@ -90,6 +91,43 @@ function createPreviewBridge(): CanvasBridge {
         }
         case "request-selection": {
           emit({ type: "selection-changed", selection });
+          break;
+        }
+        case "insert-kit-component": {
+          const generated = generateKitComponent(message.payload.componentId, {
+            variant: message.payload.variant,
+            theme: message.payload.theme,
+            includeStamps: message.payload.includeStamps,
+          });
+          emit({
+            type: "kit-inserted",
+            componentId: generated.id,
+            name: generated.node.name,
+            variant: generated.variant,
+          });
+          emit({
+            type: "status",
+            message: `Preview inserted ${generated.node.name}. In Figma this lands on the canvas.`,
+          });
+          window.dispatchEvent(
+            new CustomEvent("practa11y-preview-kit", {
+              detail: generated,
+            }),
+          );
+          if (message.payload.includeStamps) {
+            for (const stamp of generated.stamps) {
+              const spec = buildStampSpec(stamp, {
+                nextFocusIndex: selection.nextFocusIndex,
+                existingFocusNames: inserted,
+              });
+              inserted.push(spec.name);
+              window.dispatchEvent(
+                new CustomEvent("practa11y-preview-stamp", {
+                  detail: spec,
+                }),
+              );
+            }
+          }
           break;
         }
         case "insert-stamp": {
