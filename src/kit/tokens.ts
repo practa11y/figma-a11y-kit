@@ -7,6 +7,8 @@ export const KIT_GAP = 12;
 export const KIT_PAD = 24;
 export const KIT_WIDTH = 360;
 export const KIT_FIELD_WIDTH = 312;
+export const KIT_WIDE = 584;
+export const KIT_WIDE_FIELD = 536;
 
 export type KitTheme = {
   name: ThemeName;

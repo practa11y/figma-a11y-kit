@@ -215,5 +215,156 @@ export function stampsFor(componentId: KitComponentId, variant: string): StampRe
         { kind: "target", width: 88, height: 44, draggingAlternative: "Not a dragging control." },
         { kind: "focus", keyNote: "Tab", note: "Back link uses a 3 px focus ring." },
       ];
+    case "dialog":
+      return [
+        {
+          kind: "speech",
+          accessibleName: variant === "alert" ? "Leave without saving?" : "Delivery window",
+          role: variant === "alert" ? "alertdialog" : "dialog",
+          state: variant,
+          live: "off",
+        },
+        { kind: "focus", keyNote: "Escape", note: "Escape closes the dialog and returns focus to the trigger." },
+        { kind: "target", width: 44, height: 44, draggingAlternative: "Not a dragging control." },
+      ];
+    case "combobox":
+      return [
+        FORM_LANDMARK,
+        {
+          kind: "speech",
+          accessibleName: "Office location",
+          role: "combobox",
+          state: variant,
+          live: variant === "no-results" ? "polite" : "off",
+        },
+        { kind: "focus", keyNote: "Arrow", note: "Arrow keys move through options. Escape closes the list." },
+      ];
+    case "tabs":
+      return [
+        {
+          kind: "speech",
+          accessibleName: variant === "history" ? "History" : "Overview",
+          role: "tab",
+          state: "aria-selected",
+          live: "off",
+        },
+        { kind: "focus", keyNote: "Arrow", note: "Arrow keys move between tabs. Tab enters the panel." },
+      ];
+    case "tooltip":
+      return [
+        {
+          kind: "speech",
+          accessibleName: "What is this?",
+          role: "tooltip",
+          state: variant,
+          live: "off",
+        },
+        { kind: "focus", keyNote: "Escape", note: "Escape dismisses the tooltip without moving focus." },
+      ];
+    case "popover":
+      return [
+        {
+          kind: "speech",
+          accessibleName: "Filter results",
+          role: "dialog",
+          state: variant,
+          live: "off",
+        },
+        { kind: "focus", keyNote: "Escape", note: "Escape closes the popover and restores focus to Filters." },
+      ];
+    case "live-announcement":
+      return [
+        {
+          kind: "speech",
+          accessibleName: variant === "assertive" ? "Could not save" : "Changes saved",
+          role: variant === "assertive" ? "alert" : "status",
+          state: variant,
+          live: variant === "assertive" ? "assertive" : "polite",
+        },
+        { kind: "target", width: 120, height: 44, draggingAlternative: "Not a dragging control." },
+      ];
+    case "page-notice":
+      return [
+        {
+          kind: "speech",
+          accessibleName: variant === "error" ? "There is a problem" : "Page notice",
+          role: variant === "error" || variant === "warning" ? "alert" : "status",
+          state: variant,
+          live: variant === "error" || variant === "warning" ? "assertive" : "polite",
+        },
+        { kind: "target", width: 120, height: 44, draggingAlternative: "Not a dragging control." },
+      ];
+    case "sortable-table":
+      return [
+        {
+          kind: "speech",
+          accessibleName: "Requests table",
+          role: "table",
+          state: variant,
+          live: "polite",
+        },
+        {
+          kind: "target",
+          width: 76,
+          height: 44,
+          draggingAlternative: "Move up and Move down reorder a row without dragging.",
+        },
+        { kind: "focus", keyNote: "Enter", note: "Enter or Space on a column header sorts that column." },
+      ];
+    case "accordion":
+      return [
+        {
+          kind: "speech",
+          accessibleName: "Postage",
+          role: "button",
+          state: variant === "collapsed" ? "collapsed" : "expanded",
+          live: "off",
+        },
+        { kind: "focus", keyNote: "Enter", note: "Enter or Space toggles the focused accordion section." },
+      ];
+    case "disclosure":
+      return [
+        {
+          kind: "speech",
+          accessibleName: "Help with reference",
+          role: "button",
+          state: variant === "closed" ? "collapsed" : "expanded",
+          live: "off",
+        },
+        { kind: "focus", keyNote: "Enter", note: "Enter or Space toggles the disclosure." },
+      ];
+    case "task-list":
+      return [
+        {
+          kind: "speech",
+          accessibleName: "Contact details",
+          role: "link",
+          state: variant,
+          live: "off",
+        },
+        { kind: "heading", level: "H1", text: "Task list", outline: ["H1"] },
+      ];
+    case "summary-list":
+      return [
+        {
+          kind: "speech",
+          accessibleName: "Change name",
+          role: "button",
+          state: variant,
+          live: "off",
+        },
+        { kind: "target", width: 116, height: 44, draggingAlternative: "Not a dragging control." },
+      ];
+    case "exit-safety":
+      return [
+        {
+          kind: "speech",
+          accessibleName: variant === "timeout" ? "Your session ends soon" : "Leave without saving?",
+          role: "alertdialog",
+          state: variant,
+          live: "assertive",
+        },
+        { kind: "focus", keyNote: "Escape", note: "Escape keeps the safer action and returns to the page." },
+      ];
   }
 }

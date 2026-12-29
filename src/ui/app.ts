@@ -16,8 +16,11 @@ import type { SelectionSnapshot } from "../shared/selection";
 import type { StampKind } from "../rules/catalog";
 import type { StampSpec } from "../annotations/types";
 import type { ThemeName } from "../tokens/palette";
-import type { DesignCheckFinding, DesignCheckReport } from "../checks/types";
+import type { DesignCheckFinding, DesignCheckReport, DesignNode } from "../checks/types";
+import { rgbToHex } from "../checks/paint";
 import { searchKit, getKitItem } from "../kit/catalog";
+import { generateKitComponent } from "../kit/generate";
+import { getPatternSpec } from "../kit/specs";
 import type { KitCatalogItem, KitCategory, KitComponentId, KitGenerated } from "../kit/types";
 import { createBridge } from "./bridge";
 
@@ -38,6 +41,61 @@ const HEADINGS: HeadingStampLevel[] = ["H1", "H2", "H3", "H4", "H5", "H6"];
 const KEYS: FocusKeyNote[] = ["Tab", "Shift+Tab", "Arrow", "Escape", "Enter"];
 const LIVES: LivePoliteness[] = ["off", "polite", "assertive"];
 const MEDIA: MediaKind[] = ["informative", "decorative", "complex", "captions"];
+
+const KIT_CATEGORIES: Array<[KitCategory | "all", string]> = [
+  ["all", "All"],
+  ["forms", "Forms"],
+  ["navigation", "Navigation"],
+  ["interactive", "Interactive"],
+  ["disclosure", "Disclosure"],
+  ["content", "Content"],
+  ["safety", "Safety"],
+];
+
+function categoryLabel(category: KitCategory): string {
+  return KIT_CATEGORIES.find(([id]) => id === category)?.[1] ?? category;
+}
+
+function paintHex(node: DesignNode, kind: "fills" | "strokes"): string | undefined {
+  const paints = kind === "fills" ? node.fills : node.strokes;
+  const solid = [...paints].reverse().find((paint) => paint.visible !== false && paint.kind === "solid" && paint.color);
+  if (!solid?.color) {
+    return undefined;
+  }
+  return rgbToHex(solid.color);
+}
+
+function renderKitNode(node: DesignNode, originX: number, originY: number): HTMLElement {
+  const box = el("div", {
+    class: node.type === "TEXT" ? "kit-preview-text" : "kit-preview-box",
+    title: node.name,
+  });
+  box.style.left = `${node.x - originX}px`;
+  box.style.top = `${node.y - originY}px`;
+  box.style.width = `${Math.max(node.width, 1)}px`;
+  box.style.height = `${Math.max(node.height, 1)}px`;
+  const fill = paintHex(node, "fills");
+  const stroke = paintHex(node, "strokes");
+  if (fill) {
+    if (node.type === "TEXT") {
+      box.style.color = fill;
+    } else {
+      box.style.background = fill;
+    }
+  }
+  if (stroke && node.strokeWeight > 0) {
+    box.style.border = `${node.strokeWeight}px solid ${stroke}`;
+  }
+  if (node.type === "TEXT") {
+    box.style.fontSize = `${node.fontSize ?? 16}px`;
+    box.style.fontWeight = String(node.fontWeight ?? 400);
+    box.textContent = node.characters ?? node.name;
+  }
+  for (const child of node.children) {
+    box.append(renderKitNode(child, node.x, node.y));
+  }
+  return box;
+}
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -607,7 +665,7 @@ export function startApp(root: HTMLElement): void {
     panel.append(
       el("p", {
         class: "muted",
-        text: "Insert original Practa11y form and navigation components. Each generated frame includes labels, 44 px targets, and a 3 px focus ring.",
+        text: "Insert original Practa11y form, navigation, and pattern components. Each generated frame includes labels, 44 px targets, a 3 px focus ring, and handoff notes for ARIA and keyboard use.",
       }),
     );
 
@@ -629,14 +687,10 @@ export function startApp(root: HTMLElement): void {
     });
     const category = el("select", { id: "kit-category", "aria-label": "Filter kit by category" }) as HTMLSelectElement;
     category.append(
-      ...[
-        ["all", "All"],
-        ["forms", "Forms"],
-        ["navigation", "Navigation"],
-      ].map(([value, label]) => {
+      ...KIT_CATEGORIES.map(([value, label]) => {
         const option = document.createElement("option");
-        option.value = value ?? "all";
-        option.textContent = label ?? "All";
+        option.value = value;
+        option.textContent = label;
         option.selected = option.value === kitCategory;
         return option;
       }),
@@ -662,7 +716,7 @@ export function startApp(root: HTMLElement): void {
       });
       option.append(
         el("strong", { text: item.name }),
-        el("div", { class: "muted", text: `${item.category === "forms" ? "Forms" : "Navigation"} · ${item.summary}` }),
+        el("div", { class: "muted", text: `${categoryLabel(item.category)} · ${item.summary}` }),
       );
       option.addEventListener("click", () => {
         selectKitItem(item);
@@ -702,6 +756,27 @@ export function startApp(root: HTMLElement): void {
       }
       const detail = el("div", { class: "kit-detail" });
       detail.append(el("h2", { text: selected.name }), el("p", { class: "muted", text: selected.summary }));
+      const spec = getPatternSpec(selected.id);
+      if (spec) {
+        const specBox = el("div", { class: "kit-spec", id: "kit-spec" });
+        specBox.append(
+          el("h3", { text: "Handoff spec" }),
+          el("p", { text: spec.handoff }),
+          el("p", { class: "muted", text: `Role: ${spec.role}` }),
+          el("p", { text: spec.focus }),
+        );
+        const keys = el("ul");
+        for (const line of spec.keyboard) {
+          keys.append(el("li", { text: line }));
+        }
+        specBox.append(keys);
+        const aria = el("ul");
+        for (const line of spec.aria) {
+          aria.append(el("li", { text: line }));
+        }
+        specBox.append(aria);
+        detail.append(specBox);
+      }
       const variant = el("select", { id: "kit-variant", "aria-label": `Variant for ${selected.name}` }) as HTMLSelectElement;
       variant.append(
         ...selected.variants.map((entry) => {
@@ -788,6 +863,23 @@ export function startApp(root: HTMLElement): void {
         el("h3", { text: previewKit.node.name }),
         el("p", { text: `${previewKit.name} · ${previewKit.variant} · ${previewKit.stamps.length} annotation stamp${previewKit.stamps.length === 1 ? "" : "s"}` }),
       );
+      const stage = el("div", {
+        class: "kit-preview-stage",
+        "aria-label": `${previewKit.name} preview`,
+      });
+      stage.style.width = `${previewKit.node.width}px`;
+      stage.style.height = `${previewKit.node.height}px`;
+      const rootFill = paintHex(previewKit.node, "fills");
+      if (rootFill) {
+        stage.style.background = rootFill;
+      }
+      for (const child of previewKit.node.children) {
+        stage.append(renderKitNode(child, previewKit.node.x, previewKit.node.y));
+      }
+      kitCard.append(stage);
+      if (previewKit.spec) {
+        kitCard.append(el("p", { class: "muted", text: previewKit.spec.handoff }));
+      }
       canvas.append(kitCard);
     }
     const log = el("div", { class: "stamp-log" });
@@ -935,6 +1027,17 @@ export function startApp(root: HTMLElement): void {
     }
 
     const main = el("main", { id: "main", class: "panel" });
+    if (tab === "kit") {
+      const selected = getKitItem(kitSelected);
+      if (selected) {
+        previewKit = generateKitComponent(selected.id, {
+          variant: kitVariant,
+          theme,
+          includeStamps: kitIncludeStamps,
+        });
+      }
+    }
+
     if (tab === "annotate") {
       main.append(renderAnnotate());
     } else if (tab === "kit") {

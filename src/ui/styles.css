@@ -369,7 +369,46 @@ button.secondary {
 }
 
 .kit-filters {
-  grid-template-columns: 1fr 140px;
+  grid-template-columns: 1fr 150px;
+}
+
+.kit-spec {
+  border: 2px solid var(--p11y-border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin: 12px 0;
+  background: var(--p11y-surface);
+}
+
+.kit-spec h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.kit-spec ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+}
+
+.kit-preview-stage {
+  position: relative;
+  overflow: auto;
+  max-width: 100%;
+  margin-top: 8px;
+  border: 2px solid var(--p11y-border);
+}
+
+.kit-preview-box,
+.kit-preview-text {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.kit-preview-text {
+  line-height: 1.25;
+  white-space: pre-wrap;
+  overflow: visible;
 }
 
 .kit-list {

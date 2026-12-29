@@ -2,7 +2,7 @@
 
 Original Practa11y kit for design-time accessibility annotation and WCAG 2.2 lookup. Designers stamp landmarks, headings, focus order, screen reader speech, media notes, target size, and contrast onto a dedicated **Practa11y Annotations** layer. Source frames stay untouched.
 
-This repository now includes Phase 1 foundation work, Phase 2 live design-time checks, and the Phase 3 accessible form and navigation kit. The plugin runs locally, with no network access.
+This repository now includes Phase 1 foundation work, Phase 2 live design-time checks, the Phase 3 accessible form and navigation kit, and the Phase 4 interactive and disclosure pattern kit. The plugin runs locally, with no network access.
 
 ## Phase roadmap
 
@@ -11,7 +11,7 @@ This repository now includes Phase 1 foundation work, Phase 2 live design-time c
 | 1. Foundation | Plugin shell, tokens, WCAG 2.2 catalog, stamp engine, accessible UI, tests |
 | **2. Design-time checks** | Live WCAG 2.2 audits for contrast, target size, focus, headings, dragging, and authentication |
 | **3. Kit library** | Insertable form and navigation components, variants, and annotation stamps |
-| 4. Pattern recipes | Accessible component recipes for common product flows |
+| **4. Pattern recipes** | Insertable interactive and disclosure patterns with ARIA and keyboard handoff specs |
 | 5. Developer handoff | Spec export for engineering tickets and implementation notes |
 | 6. Team workflow | Shared review states, documentation, and release packaging |
 
@@ -45,6 +45,17 @@ This repository now includes Phase 1 foundation work, Phase 2 live design-time c
 - Kit tab with search, Forms / Navigation filters, variant choice, live status announcements, and optional annotation stamps
 - Automated tests that run the Phase 2 checker over every generated Phase 3 component tree
 
+## What Phase 4 includes
+
+- Insertable Practa11y patterns: dialog, combobox, tabs, tooltip, popover, toast and live announcement, notification banner, sortable table, accordion, details/disclosure, task list, summary list, and exit/safety dialogs
+- Variants and states for each pattern, generated in Light, Dark, and High Contrast
+- Built-in ARIA and keyboard handoff specs covering roles, states, focus management, Escape, and arrow-key behaviour
+- Kit tab filters for Interactive, Disclosure, Content, and Safety, plus a live browser preview of the selected component
+- Optional Practa11y annotation stamps for landmarks, speech, focus, and target size
+- Automated tests that run the Phase 2 checker over every generated Phase 4 pattern tree
+
+Phase 4 documents runtime behaviour in the generated frames and Kit tab. Figma cannot execute focus traps, live regions, or typeahead, so those requirements stay as handoff notes for engineering.
+
 ## Load the plugin in Figma Desktop
 
 1. Install dependencies and build:
@@ -58,7 +69,7 @@ This repository now includes Phase 1 foundation work, Phase 2 live design-time c
 3. Choose this repository’s `manifest.json`.
 4. Run **Practa11y A11y Kit**.
 
-The plugin writes only to the `Practa11y Annotations` layer. Dev Mode can inspect and run checks. Stamp insertion needs Design Mode.
+Annotation stamps are written to the `Practa11y Annotations` layer. Kit components are inserted as separate frames on the current page. Source frames stay unchanged. Dev Mode can inspect and run checks. Stamp and kit insertion need Design Mode.
 
 ## Browser preview
 

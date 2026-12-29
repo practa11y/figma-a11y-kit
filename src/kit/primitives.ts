@@ -349,6 +349,7 @@ export function wrapComponent(
   height: number,
   children: DesignNode[],
   notes?: string,
+  width: number = KIT_WIDTH,
 ): DesignNode {
   const node = kitNode({
     id,
@@ -356,7 +357,7 @@ export function wrapComponent(
     type: "COMPONENT",
     x: 0,
     y: 0,
-    width: KIT_WIDTH,
+    width,
     height,
     fills: [solidPaint(theme.canvas)],
     interactive: false,
