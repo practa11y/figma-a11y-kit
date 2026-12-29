@@ -2528,6 +2528,343 @@
 				label: "Default"
 			}],
 			defaultVariant: "default"
+		},
+		{
+			id: "dialog",
+			category: "interactive",
+			name: "Dialog",
+			summary: "Modal dialog with a named title, focus trap notes, Escape to close, and alert or confirm variants.",
+			keywords: [
+				"modal",
+				"dialog",
+				"alertdialog",
+				"overlay",
+				"confirm"
+			],
+			variants: [
+				{
+					id: "trigger",
+					label: "Trigger"
+				},
+				{
+					id: "open",
+					label: "Open"
+				},
+				{
+					id: "alert",
+					label: "Alert"
+				},
+				{
+					id: "confirm",
+					label: "Confirm"
+				}
+			],
+			defaultVariant: "open"
+		},
+		{
+			id: "combobox",
+			category: "interactive",
+			name: "Combobox",
+			summary: "Editable combobox with a listbox popup, filtering, empty results, and arrow-key notes.",
+			keywords: [
+				"combobox",
+				"autocomplete",
+				"listbox",
+				"typeahead"
+			],
+			variants: [
+				{
+					id: "collapsed",
+					label: "Collapsed"
+				},
+				{
+					id: "expanded",
+					label: "Expanded"
+				},
+				{
+					id: "filtered",
+					label: "Filtered"
+				},
+				{
+					id: "no-results",
+					label: "No results"
+				},
+				{
+					id: "error",
+					label: "Error"
+				}
+			],
+			defaultVariant: "expanded"
+		},
+		{
+			id: "tabs",
+			category: "interactive",
+			name: "Tabs",
+			summary: "Tab list with a selected tab, labelled panel, and arrow-key movement.",
+			keywords: [
+				"tabs",
+				"tablist",
+				"tabpanel"
+			],
+			variants: [
+				{
+					id: "overview",
+					label: "Overview"
+				},
+				{
+					id: "history",
+					label: "History"
+				},
+				{
+					id: "disabled",
+					label: "Disabled tab"
+				}
+			],
+			defaultVariant: "overview"
+		},
+		{
+			id: "tooltip",
+			category: "interactive",
+			name: "Tooltip",
+			summary: "Supplementary tooltip shown on focus or hover, dismissible with Escape.",
+			keywords: [
+				"tooltip",
+				"describedby",
+				"hover",
+				"focus"
+			],
+			variants: [{
+				id: "rest",
+				label: "Rest"
+			}, {
+				id: "visible",
+				label: "Visible"
+			}],
+			defaultVariant: "visible"
+		},
+		{
+			id: "popover",
+			category: "interactive",
+			name: "Popover",
+			summary: "Non-modal popover with a named title, Escape to close, and focus returned to the trigger.",
+			keywords: [
+				"popover",
+				"non-modal",
+				"popup"
+			],
+			variants: [{
+				id: "closed",
+				label: "Closed"
+			}, {
+				id: "open",
+				label: "Open"
+			}],
+			defaultVariant: "open"
+		},
+		{
+			id: "live-announcement",
+			category: "interactive",
+			name: "Toast and live announcement",
+			summary: "Polite and assertive live announcements that do not steal focus, with a dismiss control.",
+			keywords: [
+				"toast",
+				"live",
+				"status",
+				"alert",
+				"announcement"
+			],
+			variants: [
+				{
+					id: "polite",
+					label: "Polite"
+				},
+				{
+					id: "assertive",
+					label: "Assertive"
+				},
+				{
+					id: "with-action",
+					label: "With action"
+				}
+			],
+			defaultVariant: "polite"
+		},
+		{
+			id: "page-notice",
+			category: "interactive",
+			name: "Notification banner",
+			summary: "In-page notice for information, success, warning, and error, with a dismiss control.",
+			keywords: [
+				"notification",
+				"banner",
+				"notice",
+				"alert",
+				"status"
+			],
+			variants: [
+				{
+					id: "info",
+					label: "Information"
+				},
+				{
+					id: "success",
+					label: "Success"
+				},
+				{
+					id: "warning",
+					label: "Warning"
+				},
+				{
+					id: "error",
+					label: "Error"
+				}
+			],
+			defaultVariant: "info"
+		},
+		{
+			id: "sortable-table",
+			category: "interactive",
+			name: "Sortable table",
+			summary: "Table with sortable headers, aria-sort, and Move up / Move down instead of drag-only reordering.",
+			keywords: [
+				"table",
+				"sort",
+				"sortable",
+				"reorder",
+				"grid"
+			],
+			variants: [
+				{
+					id: "unsorted",
+					label: "Unsorted"
+				},
+				{
+					id: "sorted",
+					label: "Sorted"
+				},
+				{
+					id: "reorder",
+					label: "Reorder"
+				}
+			],
+			defaultVariant: "sorted"
+		},
+		{
+			id: "accordion",
+			category: "disclosure",
+			name: "Accordion",
+			summary: "Stacked disclosures with header buttons, aria-expanded, and labelled panels.",
+			keywords: [
+				"accordion",
+				"expand",
+				"collapse",
+				"sections"
+			],
+			variants: [
+				{
+					id: "collapsed",
+					label: "Collapsed"
+				},
+				{
+					id: "expanded",
+					label: "Expanded"
+				},
+				{
+					id: "multi",
+					label: "Multiple open"
+				}
+			],
+			defaultVariant: "expanded"
+		},
+		{
+			id: "disclosure",
+			category: "disclosure",
+			name: "Details and disclosure",
+			summary: "Single disclosure with a summary control, aria-expanded, and content in reading order.",
+			keywords: [
+				"details",
+				"summary",
+				"disclosure",
+				"show",
+				"hide"
+			],
+			variants: [{
+				id: "closed",
+				label: "Closed"
+			}, {
+				id: "open",
+				label: "Open"
+			}],
+			defaultVariant: "open"
+		},
+		{
+			id: "task-list",
+			category: "content",
+			name: "Task list",
+			summary: "List of tasks with visible status text and named links.",
+			keywords: [
+				"task",
+				"list",
+				"status",
+				"progress"
+			],
+			variants: [{
+				id: "default",
+				label: "Default"
+			}, {
+				id: "mixed",
+				label: "Mixed status"
+			}],
+			defaultVariant: "default"
+		},
+		{
+			id: "summary-list",
+			category: "content",
+			name: "Summary list",
+			summary: "Key and value pairs with optional Change actions named for each row.",
+			keywords: [
+				"summary",
+				"review",
+				"answers",
+				"change"
+			],
+			variants: [{
+				id: "default",
+				label: "Default"
+			}, {
+				id: "with-actions",
+				label: "With actions"
+			}],
+			defaultVariant: "with-actions"
+		},
+		{
+			id: "exit-safety",
+			category: "safety",
+			name: "Exit and safety",
+			summary: "Unsaved-changes, timeout, and leave-page dialogs that warn before data loss.",
+			keywords: [
+				"exit",
+				"unsaved",
+				"timeout",
+				"leave",
+				"safety",
+				"session"
+			],
+			variants: [
+				{
+					id: "unsaved",
+					label: "Unsaved changes"
+				},
+				{
+					id: "timeout",
+					label: "Timeout warning"
+				},
+				{
+					id: "confirm-leave",
+					label: "Confirm leave"
+				}
+			],
+			defaultVariant: "unsaved"
 		}
 	];
 	function getKitItem(id) {
@@ -2799,14 +3136,14 @@
 			notes: (_partial$notes = partial.notes) !== null && _partial$notes !== void 0 ? _partial$notes : partial.current ? "Current page. aria-current=\"page\"." : "Standalone navigation link."
 		});
 	}
-	function wrapComponent(id, name, theme, height, children, notes) {
+	function wrapComponent(id, name, theme, height, children, notes, width = 360) {
 		const node = kitNode({
 			id,
 			name,
 			type: "COMPONENT",
 			x: 0,
 			y: 0,
-			width: 360,
+			width,
 			height,
 			fills: [solidPaint(theme.canvas)],
 			interactive: false,
@@ -2867,7 +3204,7 @@
 			nextY: y
 		};
 	}
-	function finish$1(id, title, theme, children, notes) {
+	function finish$2(id, title, theme, children, notes) {
 		return wrapComponent(id, title, theme, Math.max(maxBottom(children) + 24, 160), children, notes);
 	}
 	function generateTextInput(theme, variant) {
@@ -2889,7 +3226,7 @@
 			state
 		}, state === "error" ? { error: "Enter an account identifier in the correct format, such as name@examplecorp.com." } : {}));
 		children.push(...field.nodes);
-		return finish$1("kit-text-input", `Practa11y / Text input / ${state}`, theme, children);
+		return finish$2("kit-text-input", `Practa11y / Text input / ${state}`, theme, children);
 	}
 	function generateTextarea(theme, variant) {
 		const state = [
@@ -2910,7 +3247,7 @@
 			height: 120
 		}, state === "error" ? { error: "Enter project notes before continuing." } : {}));
 		children.push(...field.nodes);
-		return finish$1("kit-textarea", `Practa11y / Textarea / ${state}`, theme, children);
+		return finish$2("kit-textarea", `Practa11y / Textarea / ${state}`, theme, children);
 	}
 	function generateSelect(theme, variant) {
 		const state = [
@@ -2958,7 +3295,7 @@
 			notes: "Decorative indicator. The accessible name comes from the Country label."
 		}));
 		children.push(select);
-		return finish$1("kit-select", `Practa11y / Select / ${state}`, theme, children);
+		return finish$2("kit-select", `Practa11y / Select / ${state}`, theme, children);
 	}
 	function optionRow(prefix, theme, y, label, kind, checked, disabled) {
 		const mark = kind === "checkbox" ? checked ? "[x]" : "[ ]" : checked ? "(x)" : "( )";
@@ -3044,7 +3381,7 @@
 		y += 52;
 		children.push(optionRow("checkbox-post", theme, y, "Post", "checkbox", false, disabled));
 		group.height = y + 44 - 72;
-		return finish$1("kit-checkbox-group", `Practa11y / Checkbox group / ${state}`, theme, children);
+		return finish$2("kit-checkbox-group", `Practa11y / Checkbox group / ${state}`, theme, children);
 	}
 	function generateRadioGroup(theme, variant) {
 		const state = variant === "error" || variant === "disabled" ? variant : "default";
@@ -3074,7 +3411,7 @@
 		children.push(optionRow("radio-express", theme, y, "Express", "radio", false, disabled));
 		y += 52;
 		children.push(optionRow("radio-collect", theme, y, "Collect", "radio", false, disabled));
-		return finish$1("kit-radio-group", `Practa11y / Radio group / ${state}`, theme, children);
+		return finish$2("kit-radio-group", `Practa11y / Radio group / ${state}`, theme, children);
 	}
 	function generateDateInput(theme, variant) {
 		const error = variant === "error";
@@ -3135,7 +3472,7 @@
 			}));
 			x += part.width + 12;
 		}
-		return finish$1("kit-date-input", `Practa11y / Date input / ${error ? "error" : "default"}`, theme, children);
+		return finish$2("kit-date-input", `Practa11y / Date input / ${error ? "error" : "default"}`, theme, children);
 	}
 	function generateCharacterCount(theme, variant) {
 		const over = variant === "over-limit";
@@ -3164,7 +3501,7 @@
 			fontWeight: 700,
 			notes: "Live remaining or over-limit indicator. Announced politely as the value changes."
 		}));
-		return finish$1("kit-character-count", `Practa11y / Character count / ${over ? "over-limit" : "default"}`, theme, children);
+		return finish$2("kit-character-count", `Practa11y / Character count / ${over ? "over-limit" : "default"}`, theme, children);
 	}
 	function generateErrorSummary(theme, _variant) {
 		const children = [heading1("error-h1", "Error summary", theme)];
@@ -3201,7 +3538,7 @@
 			error: "Enter an account identifier."
 		});
 		children.push(...email.nodes);
-		return finish$1("kit-error-summary", "Practa11y / Error summary / default", theme, children, "Top-of-form alert with links to fields, plus inline field errors.");
+		return finish$2("kit-error-summary", "Practa11y / Error summary / default", theme, children, "Top-of-form alert with links to fields, plus inline field errors.");
 	}
 	function hex$1(color) {
 		const value = color.replace("#", "");
@@ -3248,7 +3585,7 @@
 			notes: "Hint is programmatically associated with the field."
 		});
 		children.push(...field.nodes);
-		return finish$1("kit-hint-text", "Practa11y / Hint text / default", theme, children);
+		return finish$2("kit-hint-text", "Practa11y / Hint text / default", theme, children);
 	}
 	function generatePasswordInput(theme, variant) {
 		const visible = variant === "visible";
@@ -3289,7 +3626,7 @@
 			stroke: theme.border,
 			notes: "Accessible toggle. Does not block paste. WCAG 3.3.8 friendly."
 		}));
-		return finish$1("kit-password-input", `Practa11y / Password input / ${error ? "error" : visible ? "visible" : "hidden"}`, theme, children, "Paste allowed. Password manager supported.");
+		return finish$2("kit-password-input", `Practa11y / Password input / ${error ? "error" : visible ? "visible" : "hidden"}`, theme, children, "Paste allowed. Password manager supported.");
 	}
 	function generateFileUpload(theme, variant) {
 		const error = variant === "error";
@@ -3371,7 +3708,7 @@
 				notes: "Removes review-notes.pdf from the upload list."
 			}));
 		}
-		return finish$1("kit-file-upload", `Practa11y / File upload / ${error ? "error" : withFiles ? "with-files" : "default"}`, theme, children);
+		return finish$2("kit-file-upload", `Practa11y / File upload / ${error ? "error" : withFiles ? "with-files" : "default"}`, theme, children);
 	}
 	function generateButton(theme, variant) {
 		var _styles$variant;
@@ -3398,7 +3735,7 @@
 				width: 200,
 				height: 22
 			}));
-			return finish$1("kit-button", "Practa11y / Button / icon", theme, children);
+			return finish$2("kit-button", "Practa11y / Button / icon", theme, children);
 		}
 		const styles = {
 			primary: {
@@ -3447,7 +3784,7 @@
 			}
 		};
 		const style = (_styles$variant = styles[variant]) !== null && _styles$variant !== void 0 ? _styles$variant : styles.primary;
-		if (!style) return finish$1("kit-button", "Practa11y / Button / primary", theme, children);
+		if (!style) return finish$2("kit-button", "Practa11y / Button / primary", theme, children);
 		children.push(actionButton(_objectSpread2(_objectSpread2({
 			id: `button-${variant}`,
 			name: `${style.label} button`,
@@ -3462,7 +3799,7 @@
 			stroke: style.stroke,
 			notes: style.notes
 		}, style.interactive !== void 0 ? { interactive: style.interactive } : {}), style.focusable !== void 0 ? { focusable: style.focusable } : {})));
-		return finish$1("kit-button", `Practa11y / Button / ${styles[variant] ? variant : "primary"}`, theme, children);
+		return finish$2("kit-button", `Practa11y / Button / ${styles[variant] ? variant : "primary"}`, theme, children);
 	}
 	function generateFormComponent(id, theme, variant) {
 		switch (id) {
@@ -3482,11 +3819,11 @@
 		}
 	}
 	// src/kit/navigation.ts
-	function finish(id, title, theme, children, notes) {
+	function finish$1(id, title, theme, children, notes) {
 		return wrapComponent(id, title, theme, Math.max(maxBottom(children) + 24, 160), children, notes);
 	}
 	function generateSkipLink(theme, _variant) {
-		return finish("kit-skip-link", "Practa11y / Skip link / focus", theme, [
+		return finish$1("kit-skip-link", "Practa11y / Skip link / focus", theme, [
 			heading1("skip-h1", "Skip link", theme),
 			bodyText("skip-note", "Skip link guidance", "The first Tab stop reveals this link and moves focus to main content.", theme, {
 				x: 24,
@@ -3605,7 +3942,7 @@
 			theme,
 			label: "Guides"
 		}));
-		return finish("kit-header-nav", `Practa11y / Primary navigation / ${mobile ? "mobile" : "desktop"}`, theme, children);
+		return finish$1("kit-header-nav", `Practa11y / Primary navigation / ${mobile ? "mobile" : "desktop"}`, theme, children);
 	}
 	function hex(color) {
 		const value = color.replace("#", "");
@@ -3617,7 +3954,7 @@
 		};
 	}
 	function generateBreadcrumbs(theme, _variant) {
-		return finish("kit-breadcrumbs", "Practa11y / Breadcrumbs / default", theme, [
+		return finish$1("kit-breadcrumbs", "Practa11y / Breadcrumbs / default", theme, [
 			heading1("crumb-h1", "Breadcrumbs", theme),
 			bodyText("crumb-note", "Breadcrumb guidance", "Navigation landmark. Separators are decorative.", theme, {
 				x: 24,
@@ -3683,7 +4020,7 @@
 		]);
 	}
 	function generatePagination(theme, _variant) {
-		return finish("kit-pagination", "Practa11y / Pagination / default", theme, [
+		return finish$1("kit-pagination", "Practa11y / Pagination / default", theme, [
 			heading1("page-h1", "Pagination", theme),
 			linkControl({
 				id: "page-prev",
@@ -3739,7 +4076,7 @@
 		]);
 	}
 	function generateSideNav(theme, _variant) {
-		return finish("kit-side-nav", "Practa11y / Side navigation / default", theme, [
+		return finish$1("kit-side-nav", "Practa11y / Side navigation / default", theme, [
 			heading1("side-h1", "Side navigation", theme),
 			heading2("side-h2-forms", "Forms", theme, 72),
 			linkControl({
@@ -3775,7 +4112,7 @@
 		]);
 	}
 	function generateFooter(theme, _variant) {
-		return finish("kit-footer", "Practa11y / Site information / default", theme, [
+		return finish$1("kit-footer", "Practa11y / Site information / default", theme, [
 			heading1("footer-h1", "Site information", theme),
 			heading2("footer-h2-help", "Help", theme, 72),
 			linkControl({
@@ -3825,7 +4162,7 @@
 		], "Footer landmark with grouped links and high-contrast legal and accessibility links.");
 	}
 	function generateBackLink(theme, _variant) {
-		return finish("kit-back-link", "Practa11y / Back link / default", theme, [heading1("back-h1", "Back link", theme), linkControl({
+		return finish$1("kit-back-link", "Practa11y / Back link / default", theme, [heading1("back-h1", "Back link", theme), linkControl({
 			id: "back-link",
 			x: 24,
 			y: 80,
@@ -3848,6 +4185,1292 @@
 			default: throw new Error(`Unknown navigation component: ${id}`);
 		}
 	}
+	// src/kit/specs.ts
+	var SPECS = {
+		dialog: {
+			role: "dialog",
+			states: [
+				"closed",
+				"open",
+				"alert",
+				"confirm"
+			],
+			focus: "Move focus into the dialog on open. Trap Tab inside. Return focus to the trigger on close.",
+			keyboard: [
+				"Enter or Space on the trigger opens the dialog.",
+				"Tab and Shift+Tab cycle through controls inside the dialog.",
+				"Escape closes a modal dialog and restores focus to the trigger.",
+				"Alert dialogs keep focus on the least destructive action."
+			],
+			aria: [
+				"role=\"dialog\" with aria-modal=\"true\" for modal dialogs.",
+				"role=\"alertdialog\" for interruptive confirmations.",
+				"aria-labelledby points at the visible dialog title.",
+				"aria-describedby points at the supporting copy."
+			],
+			handoff: "Modal dialog with a named title, 44 px actions, Escape to close, and focus returned to the trigger."
+		},
+		combobox: {
+			role: "combobox",
+			states: [
+				"collapsed",
+				"expanded",
+				"filtered",
+				"no-results",
+				"error"
+			],
+			focus: "Keep focus in the text field. Use aria-activedescendant for the highlighted option.",
+			keyboard: [
+				"Down Arrow opens the list and moves to the next option.",
+				"Up Arrow moves to the previous option.",
+				"Enter selects the highlighted option and closes the list.",
+				"Escape closes the list and keeps the current field value.",
+				"Home and End jump to the first and last matching options."
+			],
+			aria: [
+				"role=\"combobox\" on the text field, with aria-expanded and aria-controls.",
+				"role=\"listbox\" on the popup, and role=\"option\" on each row.",
+				"aria-autocomplete=\"list\" when typing filters the options.",
+				"aria-activedescendant names the highlighted option."
+			],
+			handoff: "Editable combobox with a persistent label, listbox popup, empty-result copy, and arrow-key selection."
+		},
+		tabs: {
+			role: "tablist",
+			states: [
+				"overview",
+				"history",
+				"disabled"
+			],
+			focus: "Only the selected tab is in the Tab order. Arrow keys move between tabs.",
+			keyboard: [
+				"Left and Right Arrow move between tabs and select the focused tab.",
+				"Home and End move to the first and last enabled tabs.",
+				"Tab moves from the selected tab into the tab panel.",
+				"Disabled tabs are skipped by arrow keys and are not focusable."
+			],
+			aria: [
+				"role=\"tablist\" on the tab row, named by the section title.",
+				"role=\"tab\" with aria-selected and aria-controls.",
+				"role=\"tabpanel\" with aria-labelledby pointing at the selected tab.",
+				"aria-disabled on unavailable tabs."
+			],
+			handoff: "Automatic-activation tabs with a selected state, a labelled panel, and arrow-key movement."
+		},
+		tooltip: {
+			role: "tooltip",
+			states: ["rest", "visible"],
+			focus: "Show the tooltip on hover and keyboard focus. Do not move focus into the tooltip.",
+			keyboard: [
+				"Focus or hover on the trigger reveals the tooltip.",
+				"Escape dismisses the tooltip without moving focus.",
+				"The tooltip stays visible while the pointer or focus remains on the trigger or the tooltip."
+			],
+			aria: [
+				"role=\"tooltip\" on the supplementary text.",
+				"aria-describedby on the trigger points at the tooltip.",
+				"The trigger keeps its own accessible name; the tooltip is extra description."
+			],
+			handoff: "Focus-and-hover tooltip that can be dismissed with Escape and does not hide essential information."
+		},
+		popover: {
+			role: "dialog",
+			states: ["closed", "open"],
+			focus: "Move focus into the popover on open. Escape closes it and returns focus to the trigger.",
+			keyboard: [
+				"Enter or Space on the trigger opens the popover.",
+				"Tab moves through controls inside the popover.",
+				"Escape closes the popover and restores focus to the trigger."
+			],
+			aria: [
+				"role=\"dialog\" without aria-modal, because the rest of the page stays available.",
+				"aria-expanded and aria-controls on the trigger.",
+				"aria-labelledby points at the popover title."
+			],
+			handoff: "Non-modal popover with a named title, 44 px actions, Escape to close, and focus returned to the trigger."
+		},
+		"live-announcement": {
+			role: "status",
+			states: [
+				"polite",
+				"assertive",
+				"with-action"
+			],
+			focus: "Do not move focus when the announcement appears. Keep any action in the Tab order.",
+			keyboard: [
+				"The announcement itself is not a Tab stop.",
+				"Tab reaches Dismiss or the optional action.",
+				"Escape dismisses the announcement when a dismiss control is present."
+			],
+			aria: [
+				"role=\"status\" and aria-live=\"polite\" for routine updates.",
+				"role=\"alert\" and aria-live=\"assertive\" for time-sensitive failures.",
+				"Keep the message in the accessibility tree until it is dismissed or replaced."
+			],
+			handoff: "Live announcement that does not steal focus, with polite and assertive variants and a 44 px dismiss control."
+		},
+		"page-notice": {
+			role: "status",
+			states: [
+				"info",
+				"success",
+				"warning",
+				"error"
+			],
+			focus: "Place the notice in reading order. Move focus to an error notice only after a failed action.",
+			keyboard: ["Tab reaches the dismiss control and any action link.", "Escape dismisses the notice when a dismiss control is present."],
+			aria: [
+				"role=\"status\" for information and success.",
+				"role=\"alert\" for warnings and errors that need immediate attention.",
+				"The visible title is the accessible name of the notice."
+			],
+			handoff: "In-page notice with a title, body copy, optional action, and a 44 px dismiss control."
+		},
+		"sortable-table": {
+			role: "table",
+			states: [
+				"unsorted",
+				"sorted",
+				"reorder"
+			],
+			focus: "Header buttons and row actions stay in the Tab order. Announce sort changes politely.",
+			keyboard: [
+				"Enter or Space on a column header sorts that column.",
+				"Move up and Move down reorder a row without dragging.",
+				"Tab moves through header buttons and row actions."
+			],
+			aria: [
+				"role=\"table\" with columnheader cells.",
+				"aria-sort=\"ascending\" or \"descending\" on the active column.",
+				"Each reorder control has an accessible name that includes the row title."
+			],
+			handoff: "Sortable table with header buttons, aria-sort, and Move up / Move down as the single-pointer alternative to dragging."
+		},
+		accordion: {
+			role: "region",
+			states: [
+				"collapsed",
+				"expanded",
+				"multi"
+			],
+			focus: "Each header button is a Tab stop. Expanding a section does not move focus into the panel.",
+			keyboard: [
+				"Enter or Space toggles the focused section.",
+				"Tab moves to the next header or into the open panel content.",
+				"Optional: Down Arrow moves to the next header."
+			],
+			aria: [
+				"Each header is a button with aria-expanded.",
+				"aria-controls points at the panel.",
+				"The open panel is a labelled region."
+			],
+			handoff: "Accordion of header buttons with aria-expanded, 44 px targets, and labelled panels."
+		},
+		disclosure: {
+			role: "button",
+			states: ["closed", "open"],
+			focus: "The summary control is the Tab stop. Opening it reveals content without moving focus.",
+			keyboard: ["Enter or Space toggles the disclosure.", "Tab moves into the revealed content when it is open."],
+			aria: ["Use a button with aria-expanded, or a native details/summary pair.", "The revealed content follows the control in reading order."],
+			handoff: "Single disclosure with a visible summary, aria-expanded, and content that appears in reading order."
+		},
+		"task-list": {
+			role: "list",
+			states: ["default", "mixed"],
+			focus: "Each task link is a Tab stop. Status text is not a separate control.",
+			keyboard: ["Tab moves through task links.", "Enter opens the selected task."],
+			aria: [
+				"Use a list of tasks with a visible status for each item.",
+				"The link name includes the task title.",
+				"Status is text, not colour alone."
+			],
+			handoff: "Task list with named links, visible status text, and 44 px targets."
+		},
+		"summary-list": {
+			role: "list",
+			states: ["default", "with-actions"],
+			focus: "Change actions are Tab stops. Keys and values stay in reading order.",
+			keyboard: ["Tab moves through Change actions.", "Enter opens the matching question."],
+			aria: ["Pair each key with its value in reading order.", "Change actions include the key in the accessible name, such as Change name."],
+			handoff: "Summary list of key and value pairs with optional Change actions named for each row."
+		},
+		"exit-safety": {
+			role: "alertdialog",
+			states: [
+				"unsaved",
+				"timeout",
+				"confirm-leave"
+			],
+			focus: "Move focus into the safety dialog. Place initial focus on the safer action.",
+			keyboard: [
+				"Escape returns to the page without discarding work, unless the copy says otherwise.",
+				"Tab cycles between Stay and Leave, or Continue and End session.",
+				"Timeout warnings appear before the session ends and offer a way to continue."
+			],
+			aria: [
+				"role=\"alertdialog\" with aria-modal=\"true\".",
+				"aria-labelledby points at the warning title.",
+				"aria-describedby points at the consequence copy."
+			],
+			handoff: "Exit and timeout safety dialogs that warn before data loss, keep a safer default action, and restore focus."
+		}
+	};
+	function getPatternSpec(id) {
+		return SPECS[id];
+	}
+	function patternSpecText(spec) {
+		return [
+			spec.handoff,
+			`Role: ${spec.role}.`,
+			spec.focus,
+			...spec.keyboard,
+			...spec.aria
+		].join(" ");
+	}
+	// src/kit/patterns.ts
+	function finish(id, title, theme, children, notes, width = 360) {
+		return wrapComponent(id, title, theme, Math.max(maxBottom(children) + 24, 160), children, notes, width);
+	}
+	function specNotes(id, extra) {
+		const spec = getPatternSpec(id);
+		const base = spec ? patternSpecText(spec) : "";
+		return extra ? `${extra} ${base}` : base;
+	}
+	function handoffBlock(id, componentId, theme, y, width = 312) {
+		const spec = getPatternSpec(componentId);
+		if (!spec) return [];
+		return [
+			heading2(`${id}-handoff-h2`, "Keyboard and ARIA", theme, y),
+			bodyText(`${id}-handoff-role`, "Handoff role", `Role: ${spec.role}. ${spec.focus}`, theme, {
+				x: 24,
+				y: y + 32,
+				width,
+				height: 72
+			}, { notes: spec.aria.join(" ") }),
+			bodyText(`${id}-handoff-keys`, "Handoff keyboard", spec.keyboard.join(" "), theme, {
+				x: 24,
+				y: y + 112,
+				width,
+				height: 132
+			}, { notes: spec.keyboard.join(" ") })
+		];
+	}
+	function scrim(id, theme, y, height, width = 312) {
+		return kitNode({
+			id,
+			name: "Dialog scrim",
+			type: "RECTANGLE",
+			x: 24,
+			y,
+			width,
+			height,
+			fills: [solidPaint(theme.raised)],
+			interactive: false,
+			focusable: false,
+			notes: "Modal scrim. Clicking it does not replace the named close action."
+		});
+	}
+	function generateDialog(theme, variant) {
+		const state = [
+			"trigger",
+			"open",
+			"alert",
+			"confirm"
+		].includes(variant) ? variant : "open";
+		const children = [heading1("dialog-h1", "Dialog", theme)];
+		children.push(bodyText("dialog-page", "Page copy", "Review the delivery window before you continue.", theme, {
+			x: 24,
+			y: 72,
+			width: 312,
+			height: 44
+		}));
+		children.push(actionButton({
+			id: "dialog-trigger",
+			name: "Open dialog button",
+			x: 24,
+			y: 124,
+			width: 168,
+			height: 44,
+			theme,
+			label: "Open dialog",
+			fill: theme.primary,
+			labelFill: theme.primaryOn,
+			notes: "Trigger. Enter or Space opens the dialog. Focus returns here on close."
+		}));
+		if (state === "trigger") {
+			children.push(...handoffBlock("dialog", "dialog", theme, 188));
+			return finish("kit-dialog", "Practa11y / Dialog / trigger", theme, children, specNotes("dialog"));
+		}
+		const alert = state === "alert";
+		const confirm = state === "confirm";
+		children.push(scrim("dialog-scrim", theme, 184, 316));
+		const panel = kitNode({
+			id: "dialog-panel",
+			name: alert ? "Alert dialog" : "Modal dialog",
+			type: "FRAME",
+			x: 32,
+			y: 200,
+			width: 296,
+			height: 284,
+			fills: [solidPaint(theme.surface)],
+			strokes: [solidPaint(theme.border)],
+			strokeWeight: 2,
+			interactive: false,
+			focusable: false,
+			notes: alert ? "role=\"alertdialog\" aria-modal=\"true\". Focus starts on Keep editing." : "role=\"dialog\" aria-modal=\"true\". Focus is trapped until the dialog closes.",
+			children: []
+		});
+		children.push(panel);
+		children.push(heading2("dialog-h2", alert ? "Leave without saving?" : confirm ? "Confirm this change" : "Delivery window", theme, 212, 44));
+		const dialogTitle = children[children.length - 1];
+		if (dialogTitle) {
+			dialogTitle.width = 264;
+			dialogTitle.height = 56;
+		}
+		children.push(bodyText("dialog-copy", "Dialog description", alert ? "Your edits will be lost if you leave this page." : confirm ? "This updates the delivery window for everyone on the order." : "Choose a weekday slot. You can change this later.", theme, {
+			x: 44,
+			y: 276,
+			width: 264,
+			height: 44
+		}, { notes: "aria-describedby target for the dialog." }));
+		children.push(actionButton({
+			id: "dialog-secondary",
+			name: alert ? "Keep editing button" : "Cancel button",
+			x: 44,
+			y: 332,
+			width: 132,
+			height: 44,
+			theme,
+			label: alert ? "Keep editing" : "Cancel",
+			fill: theme.surface,
+			labelFill: theme.ink,
+			stroke: theme.border,
+			notes: alert ? "Safer action. Receives initial focus." : "Cancel closes the dialog and restores focus."
+		}));
+		children.push(actionButton({
+			id: "dialog-primary",
+			name: alert ? "Leave page button" : confirm ? "Confirm change button" : "Save slot button",
+			x: 188,
+			y: 332,
+			width: 132,
+			height: 44,
+			theme,
+			label: alert ? "Leave page" : confirm ? "Confirm" : "Save slot",
+			fill: alert ? theme.fail : theme.primary,
+			labelFill: alert ? theme.failOn : theme.primaryOn,
+			notes: "Primary dialog action. 44 px target."
+		}));
+		children.push(...handoffBlock("dialog", "dialog", theme, 520));
+		return finish("kit-dialog", `Practa11y / Dialog / ${state}`, theme, children, specNotes("dialog"));
+	}
+	function comboOption(theme, id, y, label, active) {
+		return controlFrame({
+			id,
+			name: `${label} option`,
+			x: 24,
+			y,
+			width: 312,
+			height: 44,
+			theme,
+			fill: active ? theme.raised : theme.surface,
+			stroke: active ? theme.primary : theme.border,
+			notes: active ? `Highlighted option. aria-selected="true". ${label}` : `role="option". ${label}`,
+			children: [kitText({
+				id: `${id}-label`,
+				name: `${label} option label`,
+				x: 36,
+				y: y + 11,
+				width: 288,
+				height: 22,
+				characters: label,
+				fill: theme.ink,
+				fontSize: 16,
+				fontWeight: active ? 700 : 400
+			})]
+		});
+	}
+	function generateCombobox(theme, variant) {
+		const state = [
+			"collapsed",
+			"expanded",
+			"filtered",
+			"no-results",
+			"error"
+		].includes(variant) ? variant : "expanded";
+		const children = [heading1("combo-h1", "Combobox", theme)];
+		let y = 72;
+		children.push(labelText("combo-label", "Office location", theme, y));
+		y += 26;
+		children.push(hintText("combo-hint", "Start typing to filter the list of offices.", theme, y));
+		y += 26;
+		if (state === "error") {
+			children.push(errorText("combo-error", "Select an office from the list.", theme, y));
+			y += 26;
+		}
+		const value = state === "filtered" || state === "no-results" ? "Nor" : state === "collapsed" ? "North Quay" : "Type an office name";
+		children.push(textControl({
+			id: "combo-field",
+			name: "Office location combobox",
+			x: 24,
+			y,
+			width: 312,
+			height: 44,
+			theme,
+			value,
+			stroke: state === "error" ? theme.fail : state === "collapsed" ? theme.border : theme.focus,
+			notes: "role=\"combobox\" aria-autocomplete=\"list\" aria-controls=\"office-listbox\". Focus stays in the field. aria-activedescendant names the highlighted option."
+		}));
+		y += 52;
+		if (state !== "collapsed" && state !== "error") {
+			const list = kitNode({
+				id: "combo-list",
+				name: "Office listbox",
+				type: "FRAME",
+				x: 24,
+				y,
+				width: 312,
+				height: state === "no-results" ? 72 : state === "filtered" ? 108 : 156,
+				fills: [solidPaint(theme.surface)],
+				strokes: [solidPaint(theme.border)],
+				strokeWeight: 2,
+				interactive: false,
+				focusable: false,
+				notes: "role=\"listbox\" id=\"office-listbox\". Popup is expanded.",
+				children: []
+			});
+			children.push(list);
+			if (state === "no-results") {
+				children.push(bodyText("combo-empty", "No results status", "No offices match Nor. Try a different spelling.", theme, {
+					x: 36,
+					y: y + 16,
+					width: 288,
+					height: 44
+				}, { notes: "Polite live status for empty results." }));
+				y += 80;
+			} else if (state === "filtered") {
+				children.push(comboOption(theme, "combo-north", y + 8, "North Quay", true));
+				children.push(comboOption(theme, "combo-norton", y + 56, "Norton Hill", false));
+				y += 120;
+			} else {
+				children.push(comboOption(theme, "combo-north", y + 8, "North Quay", true));
+				children.push(comboOption(theme, "combo-east", y + 56, "East Wharf", false));
+				children.push(comboOption(theme, "combo-west", y + 104, "West Gate", false));
+				y += 164;
+			}
+		} else y += 8;
+		children.push(...handoffBlock("combo", "combobox", theme, y + 8));
+		return finish("kit-combobox", `Practa11y / Combobox / ${state}`, theme, children, specNotes("combobox"));
+	}
+	function tabControl(theme, id, x, y, label, selected, disabled) {
+		return controlFrame({
+			id,
+			name: `${label} tab`,
+			x,
+			y,
+			width: 96,
+			height: 44,
+			theme,
+			fill: selected ? theme.primary : disabled ? theme.raised : theme.surface,
+			stroke: selected ? theme.primary : theme.border,
+			interactive: !disabled,
+			focusable: !disabled,
+			notes: disabled ? `${label} tab is disabled. Skipped by arrow keys.` : selected ? `${label} tab. aria-selected="true". Only this tab is in the Tab order.` : `${label} tab. aria-selected="false".`,
+			children: [kitText({
+				id: `${id}-label`,
+				name: `${label} tab label`,
+				x: x + 8,
+				y: y + 11,
+				width: 80,
+				height: 22,
+				characters: label,
+				fill: selected ? theme.primaryOn : theme.ink,
+				fontSize: 16,
+				fontWeight: 700
+			})]
+		});
+	}
+	function generateTabs(theme, variant) {
+		const state = [
+			"overview",
+			"history",
+			"disabled"
+		].includes(variant) ? variant : "overview";
+		const selected = state === "history" ? "History" : "Overview";
+		const children = [heading1("tabs-h1", "Tabs", theme)];
+		const list = kitNode({
+			id: "tabs-list",
+			name: "Section tablist",
+			type: "FRAME",
+			x: 24,
+			y: 72,
+			width: 312,
+			height: 52,
+			fills: [],
+			interactive: false,
+			focusable: false,
+			notes: "role=\"tablist\" named Section. Arrow keys move between tabs.",
+			children: []
+		});
+		children.push(list);
+		children.push(tabControl(theme, "tab-overview", 24, 76, "Overview", selected === "Overview", false));
+		children.push(tabControl(theme, "tab-history", 128, 76, "History", selected === "History", false));
+		children.push(tabControl(theme, "tab-settings", 232, 76, "Settings", false, state === "disabled"));
+		const panel = kitNode({
+			id: "tabs-panel",
+			name: `${selected} tabpanel`,
+			type: "FRAME",
+			x: 24,
+			y: 140,
+			width: 312,
+			height: 120,
+			fills: [solidPaint(theme.surface)],
+			strokes: [solidPaint(theme.border)],
+			strokeWeight: 2,
+			interactive: false,
+			focusable: false,
+			notes: `role="tabpanel" labelled by the ${selected} tab.`,
+			children: []
+		});
+		children.push(panel);
+		children.push(heading2("tabs-h2", selected, theme, 152));
+		children.push(bodyText("tabs-copy", "Tab panel copy", selected === "History" ? "Earlier submissions stay available here." : "Current details for this request.", theme, {
+			x: 36,
+			y: 188,
+			width: 288,
+			height: 44
+		}));
+		children.push(...handoffBlock("tabs", "tabs", theme, 280));
+		return finish("kit-tabs", `Practa11y / Tabs / ${state}`, theme, children, specNotes("tabs"));
+	}
+	function generateTooltip(theme, variant) {
+		const visible = variant !== "rest";
+		const children = [heading1("tip-h1", "Tooltip", theme)];
+		children.push(actionButton({
+			id: "tip-trigger",
+			name: "Reference help button",
+			x: 24,
+			y: 80,
+			width: 168,
+			height: 44,
+			theme,
+			label: "What is this?",
+			fill: theme.surface,
+			labelFill: theme.ink,
+			stroke: theme.border,
+			notes: "Trigger. aria-describedby points at the tooltip. Accessible name stays What is this?"
+		}));
+		if (visible) {
+			const tip = kitNode({
+				id: "tip-bubble",
+				name: "Reference tooltip",
+				type: "FRAME",
+				x: 24,
+				y: 140,
+				width: 312,
+				height: 88,
+				fills: [solidPaint(theme.surface)],
+				strokes: [solidPaint(theme.ink)],
+				strokeWeight: 2,
+				interactive: false,
+				focusable: false,
+				notes: "role=\"tooltip\". Shown on focus or hover. Escape dismisses it. Does not take focus.",
+				children: []
+			});
+			children.push(tip);
+			children.push(bodyText("tip-copy", "Tooltip text", "The reference is printed on the top of your welcome letter.", theme, {
+				x: 36,
+				y: 156,
+				width: 288,
+				height: 56
+			}));
+		}
+		children.push(...handoffBlock("tip", "tooltip", theme, visible ? 248 : 148));
+		return finish("kit-tooltip", `Practa11y / Tooltip / ${visible ? "visible" : "rest"}`, theme, children, specNotes("tooltip"));
+	}
+	function generatePopover(theme, variant) {
+		const open = variant !== "closed";
+		const children = [heading1("pop-h1", "Popover", theme)];
+		children.push(actionButton({
+			id: "pop-trigger",
+			name: "Filters button",
+			x: 24,
+			y: 80,
+			width: 132,
+			height: 44,
+			theme,
+			label: "Filters",
+			fill: theme.primary,
+			labelFill: theme.primaryOn,
+			notes: "Trigger. aria-expanded=\"" + (open ? "true" : "false") + "\" aria-controls=\"filter-popover\"."
+		}));
+		if (open) {
+			const panel = kitNode({
+				id: "pop-panel",
+				name: "Filter popover",
+				type: "FRAME",
+				x: 24,
+				y: 140,
+				width: 312,
+				height: 196,
+				fills: [solidPaint(theme.surface)],
+				strokes: [solidPaint(theme.border)],
+				strokeWeight: 2,
+				interactive: false,
+				focusable: false,
+				notes: "role=\"dialog\" without aria-modal. Non-modal popover. Escape closes and restores focus.",
+				children: []
+			});
+			children.push(panel);
+			children.push(heading2("pop-h2", "Filter results", theme, 152));
+			children.push(bodyText("pop-copy", "Popover description", "Show only items that still need a review.", theme, {
+				x: 36,
+				y: 188,
+				width: 288,
+				height: 44
+			}));
+			children.push(actionButton({
+				id: "pop-apply",
+				name: "Apply filters button",
+				x: 36,
+				y: 244,
+				width: 148,
+				height: 44,
+				theme,
+				label: "Apply filters",
+				fill: theme.primary,
+				labelFill: theme.primaryOn
+			}));
+			children.push(actionButton({
+				id: "pop-close",
+				name: "Close popover button",
+				x: 196,
+				y: 244,
+				width: 116,
+				height: 44,
+				theme,
+				label: "Close",
+				fill: theme.surface,
+				labelFill: theme.ink,
+				stroke: theme.border,
+				notes: "Closes the popover and returns focus to Filters."
+			}));
+		}
+		children.push(...handoffBlock("pop", "popover", theme, open ? 356 : 148));
+		return finish("kit-popover", `Practa11y / Popover / ${open ? "open" : "closed"}`, theme, children, specNotes("popover"));
+	}
+	function generateLiveAnnouncement(theme, variant) {
+		const state = [
+			"polite",
+			"assertive",
+			"with-action"
+		].includes(variant) ? variant : "polite";
+		const assertive = state === "assertive";
+		const children = [heading1("live-h1", "Live announcement", theme)];
+		const card = kitNode({
+			id: "live-card",
+			name: assertive ? "Assertive live region" : "Polite live region",
+			type: "FRAME",
+			x: 24,
+			y: 72,
+			width: 312,
+			height: state === "with-action" ? 196 : 148,
+			fills: [solidPaint(theme.surface)],
+			strokes: [solidPaint(assertive ? theme.fail : theme.primary)],
+			strokeWeight: 3,
+			interactive: false,
+			focusable: false,
+			notes: assertive ? "role=\"alert\" aria-live=\"assertive\". Does not steal focus." : "role=\"status\" aria-live=\"polite\". Does not steal focus.",
+			children: []
+		});
+		children.push(card);
+		children.push(heading2("live-h2", assertive ? "Could not save" : "Changes saved", theme, 84, 36));
+		const liveTitle = children[children.length - 1];
+		if (liveTitle) liveTitle.width = 288;
+		children.push(bodyText("live-copy", "Announcement copy", assertive ? "The draft is still on this device. Try again." : "Your draft is stored and ready to continue.", theme, {
+			x: 36,
+			y: 120,
+			width: 288,
+			height: 44
+		}));
+		children.push(actionButton({
+			id: "live-dismiss",
+			name: "Dismiss announcement button",
+			x: 36,
+			y: 168,
+			width: 120,
+			height: 44,
+			theme,
+			label: "Dismiss",
+			fill: theme.surface,
+			labelFill: theme.ink,
+			stroke: theme.border,
+			notes: "Dismisses the announcement. Escape also dismisses it."
+		}));
+		if (state === "with-action") children.push(actionButton({
+			id: "live-undo",
+			name: "Undo save button",
+			x: 168,
+			y: 168,
+			width: 120,
+			height: 44,
+			theme,
+			label: "Undo",
+			fill: theme.primary,
+			labelFill: theme.primaryOn,
+			notes: "Optional action. Remains in the Tab order."
+		}));
+		children.push(...handoffBlock("live", "live-announcement", theme, state === "with-action" ? 288 : 240));
+		return finish("kit-live-announcement", `Practa11y / Live announcement / ${state}`, theme, children, specNotes("live-announcement"));
+	}
+	function generatePageNotice(theme, variant) {
+		var _titles$state, _ref, _copy$state;
+		const state = [
+			"info",
+			"success",
+			"warning",
+			"error"
+		].includes(variant) ? variant : "info";
+		const titles = {
+			info: "Check the delivery window",
+			success: "Application submitted",
+			warning: "Session ends soon",
+			error: "There is a problem"
+		};
+		const copy = {
+			info: "Weekday slots can still be changed until Friday.",
+			success: "We have received your answers. Keep the reference for your records.",
+			warning: "You will be asked to continue in 2 minutes.",
+			error: "The reference could not be matched. Check the digits and try again."
+		};
+		const stroke = state === "error" ? theme.fail : state === "warning" ? theme.warning : theme.primary;
+		const children = [heading1("notice-h1", "Page notice", theme)];
+		const card = kitNode({
+			id: "notice-card",
+			name: "Page notice region",
+			type: "FRAME",
+			x: 24,
+			y: 72,
+			width: 312,
+			height: 196,
+			fills: [solidPaint(theme.surface)],
+			strokes: [solidPaint(stroke)],
+			strokeWeight: 3,
+			interactive: false,
+			focusable: false,
+			notes: state === "error" || state === "warning" ? "role=\"alert\". In-page notice. Title is the accessible name." : "role=\"status\". In-page notice. Title is the accessible name.",
+			children: []
+		});
+		children.push(card);
+		children.push(heading2("notice-h2", (_titles$state = titles[state]) !== null && _titles$state !== void 0 ? _titles$state : "Check the delivery window", theme, 84, 36));
+		const noticeTitle = children[children.length - 1];
+		if (noticeTitle) noticeTitle.width = 288;
+		children.push(bodyText("notice-copy", "Notice copy", (_ref = (_copy$state = copy[state]) !== null && _copy$state !== void 0 ? _copy$state : copy.info) !== null && _ref !== void 0 ? _ref : "", theme, {
+			x: 36,
+			y: 120,
+			width: 288,
+			height: 44
+		}));
+		children.push(actionButton({
+			id: "notice-dismiss",
+			name: "Dismiss notice button",
+			x: 36,
+			y: 176,
+			width: 120,
+			height: 44,
+			theme,
+			label: "Dismiss",
+			fill: theme.surface,
+			labelFill: theme.ink,
+			stroke: theme.border
+		}));
+		children.push(...handoffBlock("notice", "page-notice", theme, 288));
+		return finish("kit-page-notice", `Practa11y / Page notice / ${state}`, theme, children, specNotes("page-notice"));
+	}
+	function headerButton(theme, id, x, y, width, label, sort) {
+		return actionButton({
+			id,
+			name: `${label} column header button`,
+			x,
+			y,
+			width,
+			height: 44,
+			theme,
+			label: sort ? `${label} ${sort === "ascending" ? "↑" : "↓"}` : label,
+			fill: theme.surface,
+			labelFill: theme.ink,
+			stroke: theme.border,
+			notes: sort ? `Sorted ${sort}. aria-sort="${sort}".` : "Sortable column header. Enter or Space sorts this column."
+		});
+	}
+	function generateSortableTable(theme, variant) {
+		var _getPatternSpec$keybo, _getPatternSpec;
+		const state = [
+			"unsorted",
+			"sorted",
+			"reorder"
+		].includes(variant) ? variant : "sorted";
+		const children = [heading1("table-h1", "Sortable table", theme)];
+		children.push(bodyText("table-hint", "Hint text", "Sort a column, or use Move up and Move down to reorder a row.", theme, {
+			x: 24,
+			y: 72,
+			width: 536,
+			height: 44
+		}, { muted: true }));
+		const table = kitNode({
+			id: "table-grid",
+			name: "Requests table",
+			type: "FRAME",
+			x: 24,
+			y: 108,
+			width: 536,
+			height: 280,
+			fills: [solidPaint(theme.surface)],
+			strokes: [solidPaint(theme.border)],
+			strokeWeight: 2,
+			interactive: false,
+			focusable: false,
+			notes: "role=\"table\". Drag handle optional. Single-pointer alternative: Move up and Move down.",
+			children: []
+		});
+		children.push(table);
+		children.push(headerButton(theme, "table-name", 32, 124, 168, "Name", state === "sorted" ? "ascending" : void 0));
+		children.push(headerButton(theme, "table-status", 208, 124, 112, "Status"));
+		children.push(headerButton(theme, "table-order", 316, 124, 232, "Order"));
+		const rows = [
+			{
+				id: "alpha",
+				name: "Alpha desk",
+				status: "Ready"
+			},
+			{
+				id: "bravo",
+				name: "Bravo desk",
+				status: "Waiting"
+			},
+			{
+				id: "charlie",
+				name: "Charlie desk",
+				status: "Ready"
+			}
+		];
+		rows.forEach((row, index) => {
+			const y = 180 + index * 68;
+			children.push(bodyText(`table-${row.id}-name`, `${row.name} cell`, row.name, theme, {
+				x: 40,
+				y: y + 11,
+				width: 150,
+				height: 22
+			}));
+			children.push(bodyText(`table-${row.id}-status`, `${row.name} status`, row.status, theme, {
+				x: 216,
+				y: y + 11,
+				width: 100,
+				height: 22
+			}));
+			children.push(actionButton({
+				id: `table-${row.id}-up`,
+				name: `Move ${row.name} up button`,
+				x: 316,
+				y,
+				width: 100,
+				height: 44,
+				theme,
+				label: "Move up",
+				fill: theme.surface,
+				labelFill: theme.ink,
+				stroke: theme.border,
+				notes: `Move up. Single-pointer alternative for reordering ${row.name}.`,
+				interactive: index !== 0,
+				focusable: index !== 0
+			}));
+			children.push(actionButton({
+				id: `table-${row.id}-down`,
+				name: `Move ${row.name} down button`,
+				x: 428,
+				y,
+				width: 120,
+				height: 44,
+				theme,
+				label: "Move down",
+				fill: theme.surface,
+				labelFill: theme.ink,
+				stroke: theme.border,
+				notes: `Move down. Single-pointer alternative for reordering ${row.name}.`,
+				interactive: index !== rows.length - 1,
+				focusable: index !== rows.length - 1
+			}));
+		});
+		if (state === "reorder") children.push(bodyText("table-reorder-note", "Reorder guidance", "A drag handle may be added later. Move up and Move down stay available.", theme, {
+			x: 24,
+			y: 408,
+			width: 536,
+			height: 44
+		}, { notes: "Dragging alternative: Move up and Move down buttons." }));
+		const handoffY = state === "reorder" ? 464 : 416;
+		children.push(heading2("table-handoff-h2", "Keyboard and ARIA", theme, handoffY), bodyText("table-handoff", "Handoff keyboard", (_getPatternSpec$keybo = (_getPatternSpec = getPatternSpec("sortable-table")) === null || _getPatternSpec === void 0 ? void 0 : _getPatternSpec.keyboard.join(" ")) !== null && _getPatternSpec$keybo !== void 0 ? _getPatternSpec$keybo : "", theme, {
+			x: 24,
+			y: handoffY + 32,
+			width: 536,
+			height: 88
+		}));
+		return finish("kit-sortable-table", `Practa11y / Sortable table / ${state}`, theme, children, specNotes("sortable-table"), 584);
+	}
+	function accordionHeader(theme, id, y, label, expanded) {
+		return actionButton({
+			id,
+			name: `${label} accordion button`,
+			x: 24,
+			y,
+			width: 312,
+			height: 44,
+			theme,
+			label: expanded ? `${label} −` : `${label} +`,
+			fill: theme.surface,
+			labelFill: theme.ink,
+			stroke: theme.border,
+			notes: `aria-expanded="${expanded ? "true" : "false"}". Enter or Space toggles this section.`
+		});
+	}
+	function generateAccordion(theme, variant) {
+		const state = [
+			"collapsed",
+			"expanded",
+			"multi"
+		].includes(variant) ? variant : "expanded";
+		const firstOpen = state !== "collapsed";
+		const secondOpen = state === "multi";
+		const children = [heading1("acc-h1", "Accordion", theme)];
+		let y = 72;
+		children.push(accordionHeader(theme, "acc-one", y, "Postage", firstOpen));
+		y += 52;
+		if (firstOpen) {
+			children.push(kitNode({
+				id: "acc-one-panel",
+				name: "Postage region",
+				type: "FRAME",
+				x: 24,
+				y,
+				width: 312,
+				height: 72,
+				fills: [solidPaint(theme.surface)],
+				strokes: [solidPaint(theme.border)],
+				strokeWeight: 2,
+				interactive: false,
+				focusable: false,
+				notes: "Labelled region for the Postage panel.",
+				children: []
+			}));
+			children.push(bodyText("acc-one-copy", "Postage panel copy", "Tracked postage arrives in 2 working days.", theme, {
+				x: 36,
+				y: y + 16,
+				width: 288,
+				height: 44
+			}));
+			y += 80;
+		}
+		children.push(accordionHeader(theme, "acc-two", y, "Collection", secondOpen));
+		y += 52;
+		if (secondOpen) {
+			children.push(kitNode({
+				id: "acc-two-panel",
+				name: "Collection region",
+				type: "FRAME",
+				x: 24,
+				y,
+				width: 312,
+				height: 72,
+				fills: [solidPaint(theme.surface)],
+				strokes: [solidPaint(theme.border)],
+				strokeWeight: 2,
+				interactive: false,
+				focusable: false,
+				notes: "Labelled region for the Collection panel.",
+				children: []
+			}));
+			children.push(bodyText("acc-two-copy", "Collection panel copy", "Collect from the front desk with photo ID.", theme, {
+				x: 36,
+				y: y + 16,
+				width: 288,
+				height: 44
+			}));
+			y += 80;
+		}
+		children.push(accordionHeader(theme, "acc-three", y, "Returns", false));
+		y += 60;
+		children.push(...handoffBlock("acc", "accordion", theme, y));
+		return finish("kit-accordion", `Practa11y / Accordion / ${state}`, theme, children, specNotes("accordion"));
+	}
+	function generateDisclosure(theme, variant) {
+		const open = variant !== "closed";
+		const children = [heading1("disc-h1", "Details and disclosure", theme)];
+		children.push(actionButton({
+			id: "disc-summary",
+			name: "Help with reference disclosure button",
+			x: 24,
+			y: 80,
+			width: 312,
+			height: 44,
+			theme,
+			label: open ? "Hide reference help" : "Help with reference",
+			fill: theme.surface,
+			labelFill: theme.ink,
+			stroke: theme.border,
+			notes: `aria-expanded="${open ? "true" : "false"}". Native details/summary is also acceptable.`
+		}));
+		if (open) children.push(bodyText("disc-copy", "Disclosure content", "The reference has 10 characters and is printed on the welcome letter.", theme, {
+			x: 24,
+			y: 140,
+			width: 312,
+			height: 44
+		}));
+		children.push(...handoffBlock("disc", "disclosure", theme, open ? 200 : 148));
+		return finish("kit-disclosure", `Practa11y / Details and disclosure / ${open ? "open" : "closed"}`, theme, children, specNotes("disclosure"));
+	}
+	function generateTaskList(theme, variant) {
+		const mixed = variant === "mixed";
+		const children = [heading1("task-h1", "Task list", theme)];
+		const tasks = mixed ? [
+			{
+				id: "contact",
+				title: "Contact details",
+				status: "Completed"
+			},
+			{
+				id: "office",
+				title: "Office location",
+				status: "In progress"
+			},
+			{
+				id: "review",
+				title: "Check answers",
+				status: "Not started"
+			}
+		] : [
+			{
+				id: "contact",
+				title: "Contact details",
+				status: "Not started"
+			},
+			{
+				id: "office",
+				title: "Office location",
+				status: "Not started"
+			},
+			{
+				id: "review",
+				title: "Check answers",
+				status: "Cannot start yet"
+			}
+		];
+		children.push(kitNode({
+			id: "task-list",
+			name: "Application task list",
+			type: "FRAME",
+			x: 24,
+			y: 72,
+			width: 312,
+			height: 196,
+			fills: [],
+			interactive: false,
+			focusable: false,
+			notes: "List of tasks. Status is text, not colour alone.",
+			children: []
+		}));
+		tasks.forEach((task, index) => {
+			const y = 80 + index * 60;
+			children.push(actionButton({
+				id: `task-${task.id}`,
+				name: `${task.title} link`,
+				x: 24,
+				y,
+				width: 188,
+				height: 44,
+				theme,
+				label: task.title,
+				fill: theme.surface,
+				labelFill: theme.primary,
+				stroke: theme.border,
+				notes: `Task link. Status: ${task.status}.`
+			}));
+			children.push(bodyText(`task-${task.id}-status`, `${task.title} status`, task.status, theme, {
+				x: 224,
+				y: y + 11,
+				width: 112,
+				height: 22
+			}));
+		});
+		children.push(...handoffBlock("task", "task-list", theme, 272));
+		return finish("kit-task-list", `Practa11y / Task list / ${mixed ? "mixed" : "default"}`, theme, children, specNotes("task-list"));
+	}
+	function generateSummaryList(theme, variant) {
+		const actions = variant !== "default";
+		const children = [heading1("sum-h1", "Summary list", theme)];
+		[
+			{
+				id: "name",
+				key: "Name",
+				value: "Alex Rivera"
+			},
+			{
+				id: "office",
+				key: "Office",
+				value: "North Quay"
+			},
+			{
+				id: "slot",
+				key: "Slot",
+				value: "Tuesday morning"
+			}
+		].forEach((row, index) => {
+			const y = 80 + index * 72;
+			children.push(kitText({
+				id: `sum-${row.id}-key`,
+				name: `${row.key} key`,
+				x: 24,
+				y,
+				width: 120,
+				height: 22,
+				characters: row.key,
+				fill: theme.ink,
+				fontSize: 16,
+				fontWeight: 700
+			}));
+			children.push(bodyText(`sum-${row.id}-value`, `${row.key} value`, row.value, theme, {
+				x: 24,
+				y: y + 24,
+				width: 180,
+				height: 22
+			}));
+			if (actions) children.push(actionButton({
+				id: `sum-${row.id}-change`,
+				name: `Change ${row.key} button`,
+				x: 220,
+				y,
+				width: 116,
+				height: 44,
+				theme,
+				label: "Change",
+				fill: theme.surface,
+				labelFill: theme.primary,
+				stroke: theme.border,
+				notes: `Accessible name: Change ${row.key}.`
+			}));
+		});
+		children.push(...handoffBlock("sum", "summary-list", theme, 304));
+		return finish("kit-summary-list", `Practa11y / Summary list / ${actions ? "with-actions" : "default"}`, theme, children, specNotes("summary-list"));
+	}
+	function generateExitSafety(theme, variant) {
+		var _titles$state2, _ref2, _copy$state2;
+		const state = [
+			"unsaved",
+			"timeout",
+			"confirm-leave"
+		].includes(variant) ? variant : "unsaved";
+		const titles = {
+			unsaved: "Leave without saving?",
+			timeout: "Your session ends soon",
+			"confirm-leave": "Leave this page?"
+		};
+		const copy = {
+			unsaved: "Your edits will be lost if you leave now.",
+			timeout: "You will be asked to continue in 2 minutes. Choose Continue to keep working.",
+			"confirm-leave": "You can return later. Unsent answers stay on this device."
+		};
+		const safer = state === "timeout" ? "Continue" : "Stay on page";
+		const risk = state === "timeout" ? "End session" : "Leave page";
+		const children = [heading1("exit-h1", "Exit and safety", theme)];
+		children.push(scrim("exit-scrim", theme, 72, 324));
+		children.push(kitNode({
+			id: "exit-panel",
+			name: "Safety alert dialog",
+			type: "FRAME",
+			x: 36,
+			y: 88,
+			width: 288,
+			height: 292,
+			fills: [solidPaint(theme.surface)],
+			strokes: [solidPaint(theme.fail)],
+			strokeWeight: 3,
+			interactive: false,
+			focusable: false,
+			notes: "role=\"alertdialog\" aria-modal=\"true\". Initial focus is on the safer action.",
+			children: []
+		}));
+		children.push(heading2("exit-h2", (_titles$state2 = titles[state]) !== null && _titles$state2 !== void 0 ? _titles$state2 : "Leave without saving?", theme, 104, 48));
+		const exitTitle = children[children.length - 1];
+		if (exitTitle) {
+			exitTitle.width = 264;
+			exitTitle.height = 56;
+		}
+		children.push(bodyText("exit-copy", "Safety description", (_ref2 = (_copy$state2 = copy[state]) !== null && _copy$state2 !== void 0 ? _copy$state2 : copy.unsaved) !== null && _ref2 !== void 0 ? _ref2 : "", theme, {
+			x: 48,
+			y: 168,
+			width: 264,
+			height: 66
+		}, { notes: "Warns before data loss or session end. Timing can be extended." }));
+		children.push(actionButton({
+			id: "exit-safer",
+			name: `${safer} button`,
+			x: 48,
+			y: 248,
+			width: 140,
+			height: 44,
+			theme,
+			label: safer,
+			fill: theme.primary,
+			labelFill: theme.primaryOn,
+			notes: "Safer action. Receives initial focus. Escape also chooses this path."
+		}));
+		children.push(actionButton({
+			id: "exit-risk",
+			name: `${risk} button`,
+			x: 200,
+			y: 248,
+			width: 120,
+			height: 44,
+			theme,
+			label: risk,
+			fill: theme.surface,
+			labelFill: theme.ink,
+			stroke: theme.fail,
+			notes: "Destructive or leaving action. Requires an explicit choice."
+		}));
+		children.push(...handoffBlock("exit", "exit-safety", theme, 416));
+		return finish("kit-exit-safety", `Practa11y / Exit and safety / ${state}`, theme, children, specNotes("exit-safety"));
+	}
+	function generatePatternComponent(id, theme, variant) {
+		switch (id) {
+			case "dialog": return generateDialog(theme, variant);
+			case "combobox": return generateCombobox(theme, variant);
+			case "tabs": return generateTabs(theme, variant);
+			case "tooltip": return generateTooltip(theme, variant);
+			case "popover": return generatePopover(theme, variant);
+			case "live-announcement": return generateLiveAnnouncement(theme, variant);
+			case "page-notice": return generatePageNotice(theme, variant);
+			case "sortable-table": return generateSortableTable(theme, variant);
+			case "accordion": return generateAccordion(theme, variant);
+			case "disclosure": return generateDisclosure(theme, variant);
+			case "task-list": return generateTaskList(theme, variant);
+			case "summary-list": return generateSummaryList(theme, variant);
+			case "exit-safety": return generateExitSafety(theme, variant);
+			default: throw new Error(`Unknown pattern component: ${id}`);
+		}
+	}
+	var PATTERN_IDS = [
+		"dialog",
+		"combobox",
+		"tabs",
+		"tooltip",
+		"popover",
+		"live-announcement",
+		"page-notice",
+		"sortable-table",
+		"accordion",
+		"disclosure",
+		"task-list",
+		"summary-list",
+		"exit-safety"
+	];
 	// src/kit/stamps.ts
 	var FORM_LANDMARK = {
 		kind: "landmark",
@@ -4140,6 +5763,175 @@
 					note: "Back link uses a 3 px focus ring."
 				}
 			];
+			case "dialog": return [
+				{
+					kind: "speech",
+					accessibleName: variant === "alert" ? "Leave without saving?" : "Delivery window",
+					role: variant === "alert" ? "alertdialog" : "dialog",
+					state: variant,
+					live: "off"
+				},
+				{
+					kind: "focus",
+					keyNote: "Escape",
+					note: "Escape closes the dialog and returns focus to the trigger."
+				},
+				{
+					kind: "target",
+					width: 44,
+					height: 44,
+					draggingAlternative: "Not a dragging control."
+				}
+			];
+			case "combobox": return [
+				FORM_LANDMARK,
+				{
+					kind: "speech",
+					accessibleName: "Office location",
+					role: "combobox",
+					state: variant,
+					live: variant === "no-results" ? "polite" : "off"
+				},
+				{
+					kind: "focus",
+					keyNote: "Arrow",
+					note: "Arrow keys move through options. Escape closes the list."
+				}
+			];
+			case "tabs": return [{
+				kind: "speech",
+				accessibleName: variant === "history" ? "History" : "Overview",
+				role: "tab",
+				state: "aria-selected",
+				live: "off"
+			}, {
+				kind: "focus",
+				keyNote: "Arrow",
+				note: "Arrow keys move between tabs. Tab enters the panel."
+			}];
+			case "tooltip": return [{
+				kind: "speech",
+				accessibleName: "What is this?",
+				role: "tooltip",
+				state: variant,
+				live: "off"
+			}, {
+				kind: "focus",
+				keyNote: "Escape",
+				note: "Escape dismisses the tooltip without moving focus."
+			}];
+			case "popover": return [{
+				kind: "speech",
+				accessibleName: "Filter results",
+				role: "dialog",
+				state: variant,
+				live: "off"
+			}, {
+				kind: "focus",
+				keyNote: "Escape",
+				note: "Escape closes the popover and restores focus to Filters."
+			}];
+			case "live-announcement": return [{
+				kind: "speech",
+				accessibleName: variant === "assertive" ? "Could not save" : "Changes saved",
+				role: variant === "assertive" ? "alert" : "status",
+				state: variant,
+				live: variant === "assertive" ? "assertive" : "polite"
+			}, {
+				kind: "target",
+				width: 120,
+				height: 44,
+				draggingAlternative: "Not a dragging control."
+			}];
+			case "page-notice": return [{
+				kind: "speech",
+				accessibleName: variant === "error" ? "There is a problem" : "Page notice",
+				role: variant === "error" || variant === "warning" ? "alert" : "status",
+				state: variant,
+				live: variant === "error" || variant === "warning" ? "assertive" : "polite"
+			}, {
+				kind: "target",
+				width: 120,
+				height: 44,
+				draggingAlternative: "Not a dragging control."
+			}];
+			case "sortable-table": return [
+				{
+					kind: "speech",
+					accessibleName: "Requests table",
+					role: "table",
+					state: variant,
+					live: "polite"
+				},
+				{
+					kind: "target",
+					width: 76,
+					height: 44,
+					draggingAlternative: "Move up and Move down reorder a row without dragging."
+				},
+				{
+					kind: "focus",
+					keyNote: "Enter",
+					note: "Enter or Space on a column header sorts that column."
+				}
+			];
+			case "accordion": return [{
+				kind: "speech",
+				accessibleName: "Postage",
+				role: "button",
+				state: variant === "collapsed" ? "collapsed" : "expanded",
+				live: "off"
+			}, {
+				kind: "focus",
+				keyNote: "Enter",
+				note: "Enter or Space toggles the focused accordion section."
+			}];
+			case "disclosure": return [{
+				kind: "speech",
+				accessibleName: "Help with reference",
+				role: "button",
+				state: variant === "closed" ? "collapsed" : "expanded",
+				live: "off"
+			}, {
+				kind: "focus",
+				keyNote: "Enter",
+				note: "Enter or Space toggles the disclosure."
+			}];
+			case "task-list": return [{
+				kind: "speech",
+				accessibleName: "Contact details",
+				role: "link",
+				state: variant,
+				live: "off"
+			}, {
+				kind: "heading",
+				level: "H1",
+				text: "Task list",
+				outline: ["H1"]
+			}];
+			case "summary-list": return [{
+				kind: "speech",
+				accessibleName: "Change name",
+				role: "button",
+				state: variant,
+				live: "off"
+			}, {
+				kind: "target",
+				width: 116,
+				height: 44,
+				draggingAlternative: "Not a dragging control."
+			}];
+			case "exit-safety": return [{
+				kind: "speech",
+				accessibleName: variant === "timeout" ? "Your session ends soon" : "Leave without saving?",
+				role: "alertdialog",
+				state: variant,
+				live: "assertive"
+			}, {
+				kind: "focus",
+				keyNote: "Escape",
+				note: "Escape keeps the safer action and returns to the page."
+			}];
 		}
 	}
 	// src/kit/generate.ts
@@ -4157,6 +5949,7 @@
 		"file-upload",
 		"button"
 	]);
+	var PATTERN_ID_SET = new Set(PATTERN_IDS);
 	function generateKitComponent(componentId, options = {}) {
 		var _options$theme;
 		if (!isKitComponentId(componentId)) throw new Error(`Unknown Practa11y kit component: ${componentId}`);
@@ -4165,11 +5958,12 @@
 		const themeName = (_options$theme = options.theme) !== null && _options$theme !== void 0 ? _options$theme : "light";
 		const variant = resolveVariant(item, options.variant);
 		const theme = kitTheme(themeName);
-		const node = FORM_IDS.has(item.id) ? generateFormComponent(item.id, theme, variant) : generateNavigationComponent(item.id, theme, variant);
+		const node = FORM_IDS.has(item.id) ? generateFormComponent(item.id, theme, variant) : PATTERN_ID_SET.has(item.id) ? generatePatternComponent(item.id, theme, variant) : generateNavigationComponent(item.id, theme, variant);
 		const document = documentFromNode(node, "Practa11y Kit");
 		document.pageName = "Practa11y Kit";
 		const stamps = options.includeStamps === false ? [] : stampsFor(item.id, variant);
-		return {
+		const spec = getPatternSpec(item.id);
+		const generated = {
 			id: item.id,
 			category: item.category,
 			name: item.name,
@@ -4179,7 +5973,10 @@
 			document,
 			stamps
 		};
+		if (spec) generated.spec = spec;
+		return generated;
 	}
+	[...PATTERN_IDS];
 	// src/plugin/insert-kit.ts
 	var FONT_REGULAR = {
 		family: "Inter",

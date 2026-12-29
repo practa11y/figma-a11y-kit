@@ -22,6 +22,22 @@ const REQUIRED_FORMS = [
 
 const REQUIRED_NAV = ["skip-link", "header-nav", "breadcrumbs", "pagination", "side-nav", "footer", "back-link"];
 
+const REQUIRED_PATTERNS = [
+  "dialog",
+  "combobox",
+  "tabs",
+  "tooltip",
+  "popover",
+  "live-announcement",
+  "page-notice",
+  "sortable-table",
+  "accordion",
+  "disclosure",
+  "task-list",
+  "summary-list",
+  "exit-safety",
+];
+
 describe("Practa11y kit catalog", () => {
   it("lists every Phase 3 form and navigation component", () => {
     const ids = KIT_CATALOG.map((item) => item.id);
@@ -32,10 +48,23 @@ describe("Practa11y kit catalog", () => {
     expect(KIT_CATALOG.filter((item) => item.category === "navigation")).toHaveLength(REQUIRED_NAV.length);
   });
 
+  it("lists every Phase 4 interactive and disclosure pattern", () => {
+    const ids = KIT_CATALOG.map((item) => item.id);
+    for (const id of REQUIRED_PATTERNS) {
+      expect(ids).toContain(id);
+    }
+    expect(KIT_CATALOG.filter((item) => item.category === "interactive")).toHaveLength(8);
+    expect(KIT_CATALOG.filter((item) => item.category === "disclosure")).toHaveLength(2);
+    expect(KIT_CATALOG.filter((item) => item.category === "content")).toHaveLength(2);
+    expect(KIT_CATALOG.filter((item) => item.category === "safety")).toHaveLength(1);
+  });
+
   it("filters by category and search text", () => {
     expect(searchKit("", "forms").every((item) => item.category === "forms")).toBe(true);
     expect(searchKit("pagination", "all").map((item) => item.id)).toEqual(["pagination"]);
     expect(searchKit("fieldset", "forms").map((item) => item.id)).toEqual(["checkbox-group", "radio-group"]);
+    expect(searchKit("dialog", "interactive").map((item) => item.id)).toEqual(["dialog"]);
+    expect(searchKit("accordion", "disclosure").map((item) => item.id)).toEqual(["accordion"]);
     expect(searchKit("no-such-component", "all")).toHaveLength(0);
   });
 

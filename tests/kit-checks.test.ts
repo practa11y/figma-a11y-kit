@@ -6,12 +6,12 @@ import { generateAllKitVariants, generateKitComponent } from "../src/kit/generat
 import { contrastRatio } from "../src/rules/contrast";
 import type { ThemeName } from "../src/tokens/palette";
 
-describe("Phase 3 kit · Phase 2 live checks", () => {
-  it("reports zero errors for every form and navigation variant", () => {
+describe("Kit library · Phase 2 live checks", () => {
+  it("reports zero errors for every form, navigation, and pattern variant", () => {
     const themes: ThemeName[] = ["light", "dark", "high-contrast"];
     for (const theme of themes) {
       const generated = generateAllKitVariants(theme);
-      expect(generated.length).toBeGreaterThan(20);
+      expect(generated.length).toBeGreaterThan(50);
       for (const item of generated) {
         const report = runDesignChecks(item.document);
         const problems = [...report.groups.fail, ...report.groups.needsReview].map(

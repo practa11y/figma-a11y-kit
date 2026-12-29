@@ -2,7 +2,7 @@ import type { DesignDocument, DesignNode } from "../checks/types";
 import type { StampRequest } from "../shared/messages";
 import type { ThemeName } from "../tokens/palette";
 
-export type KitCategory = "forms" | "navigation";
+export type KitCategory = "forms" | "navigation" | "interactive" | "disclosure" | "content" | "safety";
 
 export type KitComponentId =
   | "text-input"
@@ -23,7 +23,29 @@ export type KitComponentId =
   | "pagination"
   | "side-nav"
   | "footer"
-  | "back-link";
+  | "back-link"
+  | "dialog"
+  | "combobox"
+  | "tabs"
+  | "tooltip"
+  | "popover"
+  | "live-announcement"
+  | "page-notice"
+  | "sortable-table"
+  | "accordion"
+  | "disclosure"
+  | "task-list"
+  | "summary-list"
+  | "exit-safety";
+
+export type KitPatternSpec = {
+  role: string;
+  states: string[];
+  focus: string;
+  keyboard: string[];
+  aria: string[];
+  handoff: string;
+};
 
 export type KitVariant = {
   id: string;
@@ -62,4 +84,5 @@ export type KitGenerated = {
   node: DesignNode;
   document: DesignDocument;
   stamps: StampRequest[];
+  spec?: KitPatternSpec;
 };
