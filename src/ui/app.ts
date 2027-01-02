@@ -23,8 +23,17 @@ import { generateKitComponent } from "../kit/generate";
 import { getPatternSpec } from "../kit/specs";
 import type { KitCatalogItem, KitCategory, KitComponentId, KitGenerated } from "../kit/types";
 import { createBridge } from "./bridge";
+import { OPEN_P_SVG } from "../brand/open-p";
+import {
+  CHECKER_HOME,
+  CHECKER_STORE,
+  CODE_CONNECT_MAPPINGS,
+  getCodeConnectMapping,
+  inferKitComponentId,
+} from "../code-connect/mapping";
 
-type TabId = "annotate" | "kit" | "rules" | "check";
+type TabId = "annotate" | "kit" | "rules" | "check" | "handoff";
+type ExportFormat = "markdown" | "json" | "csv";
 
 const FAMILIES: Array<{ kind: StampKind; label: string; hint: string }> = [
   { kind: "landmark", label: "Region pins", hint: "Landmarks and page regions" },
@@ -146,6 +155,9 @@ export function startApp(root: HTMLElement): void {
   let kitVariant = "default";
   let kitIncludeStamps = true;
   let previewKit: KitGenerated | null = null;
+  let handoffPreview = "";
+  let handoffFilename = "";
+  let annotationSummary = "";
 
   const form = {
     landmarkRole: "main" as LandmarkRole,
@@ -837,6 +849,159 @@ export function startApp(root: HTMLElement): void {
     setStatus(`${item.name} selected. Choose a variant, then insert the component.`);
   };
 
+  const downloadExport = (filename: string, mimeType: string, content: string) => {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const copyText = async (value: string, success: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setStatus(success);
+    } catch {
+      setStatus("Copy failed. Select the text and copy it with the keyboard.");
+    }
+  };
+
+  const renderHandoff = (): HTMLElement => {
+    const panel = el("section", { id: "panel-handoff", role: "tabpanel", "aria-labelledby": "tab-handoff" });
+    panel.append(
+      el("p", {
+        class: "muted",
+        text: "Write accessibility notes onto layers for Dev Mode, then export a developer handoff. Everything stays on this device.",
+      }),
+    );
+
+    const write = el("button", {
+      class: "primary",
+      type: "button",
+      id: "write-annotations",
+      text: "Write Dev Mode annotations",
+    });
+    write.addEventListener("click", () => {
+      if (selection && !selection.canMutateCanvas) {
+        setStatus("Dev Mode can read annotations. Switch to Design Mode to write them onto layers.");
+        return;
+      }
+      bridge.post({ type: "write-native-annotations" });
+    });
+    panel.append(el("div", { class: "actions" }, [write]));
+    if (annotationSummary) {
+      panel.append(el("p", { class: "muted", id: "annotation-summary", text: annotationSummary }));
+    }
+
+    panel.append(el("h2", { class: "sample-heading", text: "Developer handoff spec export" }));
+    panel.append(
+      el("p", {
+        class: "muted",
+        text: "One click exports Markdown, JSON, or a Jira-importable CSV for the current frame or selection.",
+      }),
+    );
+    const exportRow = el("div", { class: "actions export-actions" });
+    const formats: Array<[ExportFormat, string, string]> = [
+      ["markdown", "export-markdown", "Export Markdown"],
+      ["json", "export-json", "Export JSON"],
+      ["csv", "export-csv", "Export Jira CSV"],
+    ];
+    for (const [format, id, label] of formats) {
+      const button = el("button", { class: "secondary", type: "button", id, text: label });
+      button.addEventListener("click", () => {
+        bridge.post({ type: "export-handoff", format });
+      });
+      exportRow.append(button);
+    }
+    panel.append(exportRow);
+
+    if (handoffPreview) {
+      const previewWrap = el("div", { class: "field" });
+      const preview = el("textarea", {
+        id: "handoff-preview",
+        readonly: "readonly",
+        "aria-label": `Handoff export preview${handoffFilename ? `, ${handoffFilename}` : ""}`,
+      }) as HTMLTextAreaElement;
+      preview.value = handoffPreview;
+      previewWrap.append(el("label", { for: "handoff-preview", text: "Export preview" }), preview);
+      const copy = el("button", { class: "secondary", type: "button", id: "copy-export", text: "Copy export" });
+      copy.addEventListener("click", () => {
+        void copyText(handoffPreview, "Copied the handoff export.");
+      });
+      previewWrap.append(el("div", { class: "actions" }, [copy]));
+      panel.append(previewWrap);
+    }
+
+    panel.append(el("h2", { class: "sample-heading", text: "Code Connect mapping" }));
+    panel.append(
+      el("p", {
+        class: "muted",
+        text: "Snippets map kit components to @practa11y/accessible-components. The package is not on the public npm registry, and these mappings are not published to Figma Dev Mode until a team publishes Code Connect.",
+      }),
+    );
+
+    const selectedName = selection?.nodes[0]?.name ?? "";
+    const inferred = inferKitComponentId(selectedName);
+    const selectedMapping = inferred ? getCodeConnectMapping(inferred) : undefined;
+    const mapping = selectedMapping ?? CODE_CONNECT_MAPPINGS[0];
+    if (mapping) {
+      const card = el("article", { class: "kit-spec", id: "code-connect-card" });
+      card.append(
+        el("h3", { text: `${mapping.kitName} → ${mapping.exportName}` }),
+        el("p", { class: "muted", text: mapping.notes }),
+      );
+      const snippet = el("textarea", {
+        id: "code-connect-snippet",
+        readonly: "readonly",
+        "aria-label": `Code Connect snippet for ${mapping.kitName}`,
+      }) as HTMLTextAreaElement;
+      snippet.value = mapping.snippet;
+      card.append(snippet);
+      const copySnippet = el("button", {
+        class: "secondary",
+        type: "button",
+        id: "copy-snippet",
+        text: "Copy snippet",
+      });
+      copySnippet.addEventListener("click", () => {
+        void copyText(mapping.snippet, `Copied the ${mapping.kitName} snippet.`);
+      });
+      card.append(el("div", { class: "actions" }, [copySnippet]));
+      panel.append(card);
+    }
+
+    const mappingList = el("ul", { class: "mapping-list", "aria-label": "Kit component mappings" });
+    for (const item of CODE_CONNECT_MAPPINGS) {
+      mappingList.append(el("li", { text: `${item.kitName}: ${item.exportName}` }));
+    }
+    panel.append(mappingList);
+
+    panel.append(el("h2", { class: "sample-heading", text: "Verify the built page" }));
+    panel.append(
+      el("p", {
+        class: "muted",
+        text: "After engineering builds the page, check it with Practa11y Checker. The plugin does not open the network.",
+      }),
+    );
+    const checkerHome = el("p", { id: "checker-home" });
+    checkerHome.append(el("strong", { text: "Practa11y: " }), document.createTextNode(CHECKER_HOME));
+    const checkerStore = el("p", { id: "checker-store" });
+    checkerStore.append(el("strong", { text: "Practa11y Checker: " }), document.createTextNode(CHECKER_STORE));
+    const copyChecker = el("button", {
+      class: "secondary",
+      type: "button",
+      id: "copy-checker",
+      text: "Copy Checker link",
+    });
+    copyChecker.addEventListener("click", () => {
+      void copyText(CHECKER_STORE, "Copied the Practa11y Checker link.");
+    });
+    panel.append(checkerHome, checkerStore, el("div", { class: "actions" }, [copyChecker]));
+    return panel;
+  };
+
   const renderPreview = (): HTMLElement => {
     const canvas = el("aside", { class: "preview-canvas", "aria-label": "Browser preview canvas" });
     canvas.append(
@@ -938,13 +1103,7 @@ export function startApp(root: HTMLElement): void {
     const plugin = el("div", { class: "plugin" });
     const header = el("header", { class: "header", role: "banner" });
     const brand = el("div", { class: "brand" });
-    brand.innerHTML = `
-      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
-        <rect x="2" y="2" width="28" height="28" rx="8" fill="#0C5F5A"></rect>
-        <circle cx="16" cy="16" r="8" fill="none" stroke="#F3F6F7" stroke-width="3"></circle>
-        <path d="M12 16.5 L15 19.5 L21 12.5" fill="none" stroke="#F3F6F7" stroke-width="2.5" stroke-linecap="round"></path>
-      </svg>
-    `;
+    brand.innerHTML = OPEN_P_SVG;
     const titles = el("div");
     titles.append(el("h1", { text: "Practa11y A11y Kit" }), el("p", { text: "WCAG 2.2 design-time checks" }));
     brand.append(titles);
@@ -984,6 +1143,7 @@ export function startApp(root: HTMLElement): void {
       ["kit", "Kit"],
       ["rules", "Rules"],
       ["check", "Checks"],
+      ["handoff", "Handoff"],
     ];
     for (const [id, label] of tabDefs) {
       const button = el("button", {
@@ -1044,8 +1204,10 @@ export function startApp(root: HTMLElement): void {
       main.append(renderKit());
     } else if (tab === "rules") {
       main.append(renderRules());
-    } else {
+    } else if (tab === "check") {
       main.append(renderCheck());
+    } else {
+      main.append(renderHandoff());
     }
 
     const live = el("p", { id: "status", class: "status", "aria-live": "polite", text: status });
@@ -1091,6 +1253,22 @@ export function startApp(root: HTMLElement): void {
         tab = "check";
         setStatus(
           `Design checks finished: ${message.report.counts.fail} fail, ${message.report.counts.needsReview} needs review, ${message.report.counts.pass} pass.`,
+        );
+        render();
+        break;
+      case "native-annotations-written":
+        tab = "handoff";
+        annotationSummary = `Wrote ${message.written} annotation${message.written === 1 ? "" : "s"} using ${message.categoryLabel}. Re-running updates the same notes.`;
+        setStatus(annotationSummary);
+        render();
+        break;
+      case "handoff-exported":
+        tab = "handoff";
+        handoffPreview = message.content;
+        handoffFilename = message.filename;
+        downloadExport(message.filename, message.mimeType, message.content);
+        setStatus(
+          `Exported ${message.frameCount} frame${message.frameCount === 1 ? "" : "s"} as ${message.format} with ${message.issueCount} open issue${message.issueCount === 1 ? "" : "s"}.`,
         );
         render();
         break;

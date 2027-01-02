@@ -121,6 +121,19 @@ export function serializeDesignNode(node: SceneNode): DesignNode {
     }
   }
 
+  const notes = node.getPluginData("practa11y-notes");
+  if (notes) {
+    serialized.notes = notes;
+  }
+  const kitComponentId = node.getPluginData("practa11y-kit-id");
+  if (kitComponentId) {
+    serialized.kitComponentId = kitComponentId;
+  }
+  const kitVariant = node.getPluginData("practa11y-kit-variant");
+  if (kitVariant) {
+    serialized.kitVariant = kitVariant;
+  }
+
   if ("children" in node) {
     serialized.children = node.children
       .filter((child) => child.name !== ANNOTATION_LAYER_NAME)
@@ -132,7 +145,7 @@ export function serializeDesignNode(node: SceneNode): DesignNode {
 
 function documentFromSceneNode(node: SceneNode): DesignDocument {
   const serialized = serializeDesignNode(node);
-  return {
+  const document: DesignDocument = {
     id: serialized.id,
     name: serialized.name,
     pageName: figma.currentPage.name,
@@ -141,6 +154,16 @@ function documentFromSceneNode(node: SceneNode): DesignDocument {
     fills: serialized.fills,
     children: serialized.children.length > 0 ? serialized.children : [serialized],
   };
+  if (serialized.notes) {
+    document.notes = serialized.notes;
+  }
+  if (serialized.kitComponentId) {
+    document.kitComponentId = serialized.kitComponentId;
+  }
+  if (serialized.kitVariant) {
+    document.kitVariant = serialized.kitVariant;
+  }
+  return document;
 }
 
 export function readDesignSelection(): DesignDocument[] {

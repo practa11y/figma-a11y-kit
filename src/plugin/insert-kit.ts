@@ -34,7 +34,23 @@ function applyBox(target: SceneNode, node: DesignNode, originX: number, originY:
   target.visible = node.visible;
 }
 
-async function renderNode(node: DesignNode, parent: FrameNode | ComponentNode, originX: number, originY: number): Promise<SceneNode> {
+function storeKitData(target: SceneNode, node: DesignNode, request?: KitInsertRequest): void {
+  if (node.notes) {
+    target.setPluginData("practa11y-notes", node.notes);
+  }
+  if (request) {
+    target.setPluginData("practa11y-kit-id", request.componentId);
+    target.setPluginData("practa11y-kit-variant", request.variant);
+  }
+}
+
+async function renderNode(
+  node: DesignNode,
+  parent: FrameNode | ComponentNode,
+  originX: number,
+  originY: number,
+  request?: KitInsertRequest,
+): Promise<SceneNode> {
   if (node.type === "TEXT") {
     const text = figma.createText();
     text.fontName = (node.fontWeight ?? 400) >= 700 ? FONT_BOLD : FONT_REGULAR;
@@ -44,6 +60,7 @@ async function renderNode(node: DesignNode, parent: FrameNode | ComponentNode, o
     text.fills = fill ? [{ type: "SOLID", color: hexToRgb01(fill) }] : [];
     text.textAutoResize = "NONE";
     applyBox(text, node, originX, originY);
+    storeKitData(text, node);
     parent.appendChild(text);
     return text;
   }
@@ -56,6 +73,7 @@ async function renderNode(node: DesignNode, parent: FrameNode | ComponentNode, o
   frame.strokes = stroke ? [{ type: "SOLID", color: hexToRgb01(stroke) }] : [];
   frame.strokeWeight = node.strokeWeight;
   frame.clipsContent = false;
+  storeKitData(frame, node, request);
   parent.appendChild(frame);
 
   for (const child of node.children) {
@@ -93,7 +111,8 @@ export async function insertKitComponent(request: KitInsertRequest): Promise<{ n
   host.resize(generated.node.width, generated.node.height);
   figma.currentPage.appendChild(host);
 
-  const rendered = await renderNode(generated.node, host, 0, 0);
+  storeKitData(host, generated.node, request);
+  const rendered = await renderNode(generated.node, host, 0, 0, request);
   rendered.x = 0;
   rendered.y = 0;
   host.resize(generated.node.width, generated.node.height);

@@ -6,6 +6,8 @@ import { readSelection } from "./selection";
 import { focusSceneNode, readDesignSelection } from "./serialize";
 import { currentFocusIndex, insertStamp } from "./stamps";
 import { insertKitComponent } from "./insert-kit";
+import { writeNativeAnnotations } from "./native-annotations";
+import { exportHandoff, type HandoffExportFormat } from "./export-handoff";
 
 const THEME_KEY = "practa11y-theme";
 
@@ -26,7 +28,7 @@ function publishSelection(): void {
 }
 
 figma.showUI(__html__, {
-  width: 460,
+  width: 500,
   height: 780,
   themeColors: true,
   title: "Practa11y A11y Kit",
@@ -102,6 +104,40 @@ figma.ui.onmessage = async (raw: unknown) => {
         post({
           type: "status",
           message: `Design checks finished: ${report.counts.fail} fail, ${report.counts.needsReview} needs review, ${report.counts.pass} pass.`,
+        });
+        break;
+      }
+      case "write-native-annotations": {
+        const result = await writeNativeAnnotations();
+        post({
+          type: "native-annotations-written",
+          written: result.written,
+          skipped: result.skipped,
+          categoryLabel: result.category.label,
+          categorySource: result.category.source,
+        });
+        post({
+          type: "status",
+          message: `Wrote ${result.written} Dev Mode annotation${result.written === 1 ? "" : "s"} in the ${result.category.label} category.`,
+        });
+        break;
+      }
+      case "export-handoff": {
+        const format: HandoffExportFormat =
+          message.format === "json" || message.format === "csv" ? message.format : "markdown";
+        const exported = exportHandoff(format);
+        post({
+          type: "handoff-exported",
+          format: exported.format,
+          filename: exported.filename,
+          mimeType: exported.mimeType,
+          content: exported.content,
+          frameCount: exported.frameCount,
+          issueCount: exported.issueCount,
+        });
+        post({
+          type: "status",
+          message: `Exported ${exported.frameCount} frame spec${exported.frameCount === 1 ? "" : "s"} as ${exported.format}.`,
         });
         break;
       }

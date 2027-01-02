@@ -51,6 +51,8 @@ export type DesignNode = {
   notes?: string;
   variantProperties?: Record<string, string>;
   componentName?: string;
+  kitComponentId?: string;
+  kitVariant?: string;
 };
 
 export type DesignDocument = {
@@ -61,6 +63,9 @@ export type DesignDocument = {
   height: number;
   fills: DesignPaint[];
   children: DesignNode[];
+  notes?: string;
+  kitComponentId?: string;
+  kitVariant?: string;
 };
 
 export type DesignCheckFinding = {

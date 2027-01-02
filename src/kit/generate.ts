@@ -42,6 +42,8 @@ export function generateKitComponent(componentId: string, options: KitGenerateOp
     : PATTERN_ID_SET.has(item.id)
       ? generatePatternComponent(item.id, theme, variant)
       : generateNavigationComponent(item.id, theme, variant);
+  node.kitComponentId = item.id;
+  node.kitVariant = variant;
   const document = documentFromNode(node, "Practa11y Kit");
   document.pageName = "Practa11y Kit";
   const stamps = options.includeStamps === false ? [] : stampsFor(item.id, variant);

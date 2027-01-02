@@ -72,6 +72,8 @@ export type UiToPluginMessage =
   | { type: "insert-kit-component"; payload: KitInsertRequest }
   | { type: "run-quick-check" }
   | { type: "run-design-checks" }
+  | { type: "write-native-annotations" }
+  | { type: "export-handoff"; format: "markdown" | "json" | "csv" }
   | { type: "focus-node"; nodeId: string }
   | { type: "set-theme"; theme: ThemeName }
   | { type: "resize"; width: number; height: number }
@@ -100,6 +102,22 @@ export type PluginToUiMessage =
   | { type: "quick-check-result"; findings: QuickCheckFinding[] }
   | { type: "design-check-result"; report: DesignCheckReport }
   | { type: "kit-inserted"; componentId: string; name: string; variant: string }
+  | {
+      type: "native-annotations-written";
+      written: number;
+      skipped: number;
+      categoryLabel: string;
+      categorySource: string;
+    }
+  | {
+      type: "handoff-exported";
+      format: "markdown" | "json" | "csv";
+      filename: string;
+      mimeType: string;
+      content: string;
+      frameCount: number;
+      issueCount: number;
+    }
   | { type: "status"; message: string }
   | { type: "error"; message: string };
 
@@ -112,6 +130,8 @@ const UI_TYPES = new Set([
   "insert-kit-component",
   "run-quick-check",
   "run-design-checks",
+  "write-native-annotations",
+  "export-handoff",
   "focus-node",
   "set-theme",
   "resize",
@@ -125,6 +145,8 @@ const PLUGIN_TYPES = new Set([
   "quick-check-result",
   "design-check-result",
   "kit-inserted",
+  "native-annotations-written",
+  "handoff-exported",
   "status",
   "error",
 ]);

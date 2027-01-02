@@ -7,6 +7,8 @@
 		"insert-kit-component",
 		"run-quick-check",
 		"run-design-checks",
+		"write-native-annotations",
+		"export-handoff",
 		"focus-node",
 		"set-theme",
 		"resize",
@@ -44,7 +46,7 @@
 		return Boolean(value && typeof value === "object" && "children" in value && "fills" in value && "pageName" in value && !("type" in value && "opacity" in value));
 	}
 	function documentFromNode(node, pageName = "Page") {
-		return {
+		const document = {
 			id: node.id,
 			name: node.name,
 			pageName,
@@ -53,6 +55,10 @@
 			fills: node.fills,
 			children: node.children
 		};
+		if (node.notes) document.notes = node.notes;
+		if (node.kitComponentId) document.kitComponentId = node.kitComponentId;
+		if (node.kitVariant) document.kitVariant = node.kitVariant;
+		return document;
 	}
 	function normalizeDocuments(input) {
 		return (Array.isArray(input) ? input : [input]).map((item, index) => {
@@ -1647,12 +1653,18 @@
 			serialized.componentName = node.name;
 			if (node.variantProperties) serialized.variantProperties = _objectSpread2({}, node.variantProperties);
 		}
+		const notes = node.getPluginData("practa11y-notes");
+		if (notes) serialized.notes = notes;
+		const kitComponentId = node.getPluginData("practa11y-kit-id");
+		if (kitComponentId) serialized.kitComponentId = kitComponentId;
+		const kitVariant = node.getPluginData("practa11y-kit-variant");
+		if (kitVariant) serialized.kitVariant = kitVariant;
 		if ("children" in node) serialized.children = node.children.filter((child) => child.name !== ANNOTATION_LAYER_NAME).map((child) => serializeDesignNode(child));
 		return serialized;
 	}
 	function documentFromSceneNode(node) {
 		const serialized = serializeDesignNode(node);
-		return {
+		const document = {
 			id: serialized.id,
 			name: serialized.name,
 			pageName: figma.currentPage.name,
@@ -1661,6 +1673,10 @@
 			fills: serialized.fills,
 			children: serialized.children.length > 0 ? serialized.children : [serialized]
 		};
+		if (serialized.notes) document.notes = serialized.notes;
+		if (serialized.kitComponentId) document.kitComponentId = serialized.kitComponentId;
+		if (serialized.kitVariant) document.kitVariant = serialized.kitVariant;
+		return document;
 	}
 	function readDesignSelection() {
 		const selection = figma.currentPage.selection.filter((node) => node.name !== ANNOTATION_LAYER_NAME);
@@ -5959,6 +5975,8 @@
 		const variant = resolveVariant(item, options.variant);
 		const theme = kitTheme(themeName);
 		const node = FORM_IDS.has(item.id) ? generateFormComponent(item.id, theme, variant) : PATTERN_ID_SET.has(item.id) ? generatePatternComponent(item.id, theme, variant) : generateNavigationComponent(item.id, theme, variant);
+		node.kitComponentId = item.id;
+		node.kitVariant = variant;
 		const document = documentFromNode(node, "Practa11y Kit");
 		document.pageName = "Practa11y Kit";
 		const stamps = options.includeStamps === false ? [] : stampsFor(item.id, variant);
@@ -6002,7 +6020,14 @@
 		if ("opacity" in target) target.opacity = node.opacity;
 		target.visible = node.visible;
 	}
-	async function renderNode(node, parent, originX, originY) {
+	function storeKitData(target, node, request) {
+		if (node.notes) target.setPluginData("practa11y-notes", node.notes);
+		if (request) {
+			target.setPluginData("practa11y-kit-id", request.componentId);
+			target.setPluginData("practa11y-kit-variant", request.variant);
+		}
+	}
+	async function renderNode(node, parent, originX, originY, request) {
 		if (node.type === "TEXT") {
 			var _node$fontWeight, _node$fontSize, _node$characters;
 			const text = figma.createText();
@@ -6016,6 +6041,7 @@
 			}] : [];
 			text.textAutoResize = "NONE";
 			applyBox(text, node, originX, originY);
+			storeKitData(text, node);
 			parent.appendChild(text);
 			return text;
 		}
@@ -6033,6 +6059,7 @@
 		}] : [];
 		frame.strokeWeight = node.strokeWeight;
 		frame.clipsContent = false;
+		storeKitData(frame, node, request);
 		parent.appendChild(frame);
 		for (const child of node.children) await renderNode(child, frame, node.x, node.y);
 		return frame;
@@ -6064,7 +6091,8 @@
 		host.y = origin.y;
 		host.resize(generated.node.width, generated.node.height);
 		figma.currentPage.appendChild(host);
-		const rendered = await renderNode(generated.node, host, 0, 0);
+		storeKitData(host, generated.node, request);
+		const rendered = await renderNode(generated.node, host, 0, 0, request);
 		rendered.x = 0;
 		rendered.y = 0;
 		host.resize(generated.node.width, generated.node.height);
@@ -6078,6 +6106,1325 @@
 		return {
 			name: generated.node.name,
 			variant: generated.variant
+		};
+	}
+	// src/code-connect/mapping.ts
+	var ACCESSIBLE_COMPONENTS_PACKAGE = "@practa11y/accessible-components";
+	var CHECKER_HOME = "https://practa11y.com";
+	var PACKAGE_NOTE = "@practa11y/accessible-components is not published on the public npm registry. Install from GitHub or a local clone. Code Connect mappings in this repository are source files only until a team publishes them to a Figma library.";
+	function mapping(kitId, exportName, snippet, htmlSnippet, notes) {
+		var _item$name;
+		const item = getKitItem(kitId);
+		return {
+			kitId,
+			kitName: (_item$name = item === null || item === void 0 ? void 0 : item.name) !== null && _item$name !== void 0 ? _item$name : kitId,
+			exportName,
+			importPath: ACCESSIBLE_COMPONENTS_PACKAGE,
+			publishedOnNpm: false,
+			snippet,
+			htmlSnippet,
+			notes: `${notes} ${PACKAGE_NOTE}`
+		};
+	}
+	var CODE_CONNECT_MAPPINGS = [
+		mapping("text-input", "FormField", `import { FormField } from "@practa11y/accessible-components";
+
+<FormField id="account-id" label="Account identifier" hint="As shown on your letter">
+  {(props) => <input {...props} name="accountId" />}
+</FormField>`, `<label for="account-id">Account identifier</label>
+<input id="account-id" name="accountId" aria-describedby="account-id-hint" />
+<p id="account-id-hint">As shown on your letter</p>`, "Maps the labelled text input to FormField."),
+		mapping("textarea", "FormField", `import { FormField } from "@practa11y/accessible-components";
+
+<FormField id="notes" label="Project notes">
+  {(props) => <textarea {...props} name="notes" />}
+</FormField>`, `<label for="notes">Project notes</label>
+<textarea id="notes" name="notes"></textarea>`, "Maps the labelled textarea to FormField."),
+		mapping("select", "FormField", `import { FormField } from "@practa11y/accessible-components";
+
+<FormField id="country" label="Country">
+  {(props) => (
+    <select {...props} name="country">
+      <option>United Kingdom</option>
+    </select>
+  )}
+</FormField>`, `<label for="country">Country</label>
+<select id="country" name="country">
+  <option>United Kingdom</option>
+</select>`, "Native select stays labelled through FormField."),
+		mapping("checkbox-group", "CheckboxGroup", `import { CheckboxGroup } from "@practa11y/accessible-components";
+
+<CheckboxGroup
+  legend="Contact preferences"
+  options={[
+    { value: "email", label: "Email" },
+    { value: "sms", label: "Text message" },
+  ]}
+/>`, `<fieldset>
+  <legend>Contact preferences</legend>
+  <label><input type="checkbox" name="contact" value="email" /> Email</label>
+  <label><input type="checkbox" name="contact" value="sms" /> Text message</label>
+</fieldset>`, "Maps the fieldset checkbox group to CheckboxGroup."),
+		mapping("radio-group", "RadioGroup", `import { RadioGroup } from "@practa11y/accessible-components";
+
+<RadioGroup
+  legend="Delivery speed"
+  name="delivery"
+  options={[
+    { value: "standard", label: "Standard" },
+    { value: "express", label: "Express" },
+  ]}
+/>`, `<fieldset>
+  <legend>Delivery speed</legend>
+  <label><input type="radio" name="delivery" value="standard" /> Standard</label>
+  <label><input type="radio" name="delivery" value="express" /> Express</label>
+</fieldset>`, "Maps the fieldset radio group to RadioGroup."),
+		mapping("date-input", "FormField", `import { FormField } from "@practa11y/accessible-components";
+
+<fieldset>
+  <legend>Start date</legend>
+  <FormField id="start-day" label="Day">{(props) => <input {...props} inputMode="numeric" />}</FormField>
+  <FormField id="start-month" label="Month">{(props) => <input {...props} inputMode="numeric" />}</FormField>
+  <FormField id="start-year" label="Year">{(props) => <input {...props} inputMode="numeric" />}</FormField>
+</fieldset>`, `<fieldset>
+  <legend>Start date</legend>
+  <label for="start-day">Day</label> <input id="start-day" inputmode="numeric" />
+  <label for="start-month">Month</label> <input id="start-month" inputmode="numeric" />
+  <label for="start-year">Year</label> <input id="start-year" inputmode="numeric" />
+</fieldset>`, "accessible-components has no dedicated date control. Compose FormField day, month, and year inputs."),
+		mapping("character-count", "FormField", `import { FormField } from "@practa11y/accessible-components";
+
+<FormField id="bio" label="Short bio" hint="200 characters remaining">
+  {(props) => <textarea {...props} maxLength={200} />}
+</FormField>`, `<label for="bio">Short bio</label>
+<textarea id="bio" maxlength="200" aria-describedby="bio-count"></textarea>
+<p id="bio-count" aria-live="polite">200 characters remaining</p>`, "Compose FormField with a polite remaining-count hint. There is no separate CharacterCount export."),
+		mapping("error-summary", "ErrorSummary", `import { ErrorSummary } from "@practa11y/accessible-components";
+
+<ErrorSummary
+  title="There is a problem"
+  items={[{ href: "#account-id", text: "Enter an account identifier" }]}
+/>`, `<div role="alert" tabindex="-1">
+  <h2>There is a problem</h2>
+  <a href="#account-id">Enter an account identifier</a>
+</div>`, "Maps the error summary to ErrorSummary."),
+		mapping("hint-text", "FormField", `import { FormField } from "@practa11y/accessible-components";
+
+<FormField id="reference" label="Account reference" hint="Use the reference on your letter">
+  {(props) => <input {...props} />}
+</FormField>`, `<label for="reference">Account reference</label>
+<p id="reference-hint">Use the reference on your letter</p>
+<input id="reference" aria-describedby="reference-hint" />`, "Hint text is associated through FormField."),
+		mapping("password-input", "FormField", `import { FormField } from "@practa11y/accessible-components";
+
+<FormField id="password" label="Password" hint="Paste is allowed">
+  {(props) => <input {...props} type="password" autoComplete="current-password" />}
+</FormField>
+<button type="button">Show password</button>`, `<label for="password">Password</label>
+<input id="password" type="password" autocomplete="current-password" />
+<button type="button">Show password</button>`, "Password fields use FormField plus a show/hide button. Paste must stay available."),
+		mapping("file-upload", "FormField", `import { FormField } from "@practa11y/accessible-components";
+
+<FormField id="evidence" label="Upload evidence">
+  {(props) => <input {...props} type="file" />}
+</FormField>`, `<label for="evidence">Upload evidence</label>
+<input id="evidence" type="file" />
+<button type="button">Choose file</button>`, "Provide a Choose file button as the single-pointer alternative to a dropzone."),
+		mapping("button", "button", `<button type="button">Continue</button>`, `<button type="button">Continue</button>`, "accessible-components does not export a Button. Use a native button with a visible name and 44 px target."),
+		mapping("skip-link", "SkipLink", `import { SkipLink } from "@practa11y/accessible-components";
+
+<SkipLink href="#main-content">Skip to main content</SkipLink>
+<main id="main-content" tabIndex={-1}>…</main>`, `<a class="p11y-skip-link" href="#main-content">Skip to main content</a>
+<main id="main-content" tabindex="-1">…</main>`, "Maps the skip link to SkipLink."),
+		mapping("header-nav", "MenuButton", `import { MenuButton } from "@practa11y/accessible-components";
+
+<header>
+  <nav aria-label="Primary">
+    <a href="/" aria-current="page">Home</a>
+  </nav>
+  <MenuButton label="Menu" items={[{ id: "home", label: "Home" }]} />
+</header>`, `<header>
+  <nav aria-label="Primary">
+    <a href="/" aria-current="page">Home</a>
+  </nav>
+</header>`, "Desktop primary navigation is a named nav landmark. The compact menu maps to MenuButton."),
+		mapping("breadcrumbs", "nav", `<nav aria-label="Breadcrumb">
+  <ol>
+    <li><a href="/">Home</a></li>
+    <li><a href="/forms" aria-current="page">Forms</a></li>
+  </ol>
+</nav>`, `<nav aria-label="Breadcrumb">
+  <ol>
+    <li><a href="/">Home</a></li>
+    <li><a href="/forms" aria-current="page">Forms</a></li>
+  </ol>
+</nav>`, "accessible-components has no Breadcrumbs export. Use a named navigation landmark."),
+		mapping("pagination", "nav", `<nav aria-label="Pagination">
+  <a href="?page=1">Previous</a>
+  <a href="?page=2" aria-current="page">2</a>
+  <a href="?page=3">Next</a>
+</nav>`, `<nav aria-label="Pagination">
+  <a href="?page=1">Previous</a>
+  <a href="?page=2" aria-current="page">2</a>
+  <a href="?page=3">Next</a>
+</nav>`, "accessible-components has no Pagination export. Keep 44 px targets and aria-current."),
+		mapping("side-nav", "nav", `<nav aria-label="Section">
+  <h2>Forms</h2>
+  <a href="/forms/text-input" aria-current="page">Text input</a>
+</nav>`, `<nav aria-label="Section">
+  <h2>Forms</h2>
+  <a href="/forms/text-input" aria-current="page">Text input</a>
+</nav>`, "accessible-components has no SideNav export. Use a named nav landmark."),
+		mapping("footer", "footer", `<footer>
+  <nav aria-label="Site information">
+    <a href="/accessibility">Accessibility statement</a>
+  </nav>
+</footer>`, `<footer>
+  <nav aria-label="Site information">
+    <a href="/accessibility">Accessibility statement</a>
+  </nav>
+</footer>`, "accessible-components has no Footer export. Use a contentinfo landmark."),
+		mapping("back-link", "a", `<a href="/previous">Back</a>`, `<a href="/previous">Back</a>`, "accessible-components has no BackLink export. Use a named link with a 44 px target."),
+		mapping("dialog", "Dialog", `import { Dialog } from "@practa11y/accessible-components";
+
+<Dialog open={open} onOpenChange={setOpen} title="Delivery window" description="Choose a slot">
+  <button type="button">Confirm</button>
+</Dialog>`, `<div role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+  <h2 id="dialog-title">Delivery window</h2>
+  <button type="button">Confirm</button>
+</div>`, "Maps the modal dialog to Dialog."),
+		mapping("combobox", "Combobox", `import { Combobox } from "@practa11y/accessible-components";
+
+<Combobox
+  label="Office location"
+  items={[
+    { value: "leeds", label: "Leeds" },
+    { value: "london", label: "London" },
+  ]}
+/>`, `<label for="office">Office location</label>
+<input id="office" role="combobox" aria-expanded="false" aria-controls="office-list" />
+<ul id="office-list" role="listbox"></ul>`, "Maps the combobox to Combobox."),
+		mapping("tabs", "Tabs", `import { Tabs } from "@practa11y/accessible-components";
+
+<Tabs
+  label="Account"
+  tabs={[
+    { id: "overview", label: "Overview", content: <p>Overview</p> },
+    { id: "history", label: "History", content: <p>History</p> },
+  ]}
+/>`, `<div role="tablist" aria-label="Account">
+  <button role="tab" aria-selected="true" aria-controls="panel-overview">Overview</button>
+</div>
+<div role="tabpanel" id="panel-overview">Overview</div>`, "Maps tabs to Tabs."),
+		mapping("tooltip", "Tooltip", `import { Tooltip } from "@practa11y/accessible-components";
+
+<Tooltip content="The reference is printed on your letter">
+  <button type="button">What is this?</button>
+</Tooltip>`, `<button type="button" aria-describedby="tip">What is this?</button>
+<div id="tip" role="tooltip">The reference is printed on your letter</div>`, "Maps the tooltip to Tooltip."),
+		mapping("popover", "Popover", `import { Popover } from "@practa11y/accessible-components";
+
+<Popover label="Filter results" trigger={<button type="button">Filters</button>}>
+  <p>Choose a filter</p>
+</Popover>`, `<button type="button" aria-expanded="false" aria-controls="filters">Filters</button>
+<div id="filters" role="dialog" aria-labelledby="filters-title">
+  <h2 id="filters-title">Filter results</h2>
+</div>`, "Maps the non-modal popover to Popover."),
+		mapping("live-announcement", "ToastRegion", `import { ToastRegion } from "@practa11y/accessible-components";
+
+<ToastRegion />`, `<div role="status" aria-live="polite">Changes saved</div>`, "Maps toasts and live announcements to ToastRegion and LiveAnnouncer."),
+		mapping("page-notice", "LiveAnnouncer", `import { LiveAnnouncer } from "@practa11y/accessible-components";
+
+<LiveAnnouncer politeness="polite">Saved</LiveAnnouncer>`, `<div role="status">Saved</div>`, "In-page notices use a status or alert region. LiveAnnouncer covers spoken updates."),
+		mapping("sortable-table", "DataTable", `import { DataTable } from "@practa11y/accessible-components";
+
+<DataTable
+  caption="Requests"
+  columns={[{ id: "name", header: "Name", sortable: true }]}
+  rows={[{ id: "1", name: "Alex" }]}
+/>`, `<table>
+  <caption>Requests</caption>
+  <thead><tr><th aria-sort="ascending"><button type="button">Name</button></th></tr></thead>
+</table>`, "Maps the sortable table to DataTable. Keep Move up and Move down for reordering."),
+		mapping("accordion", "Accordion", `import { Accordion } from "@practa11y/accessible-components";
+
+<Accordion
+  items={[{ id: "postage", header: "Postage", content: <p>Delivery times</p> }]}
+/>`, `<h3><button type="button" aria-expanded="true" aria-controls="postage">Postage</button></h3>
+<div id="postage">Delivery times</div>`, "Maps the accordion to Accordion."),
+		mapping("disclosure", "Disclosure", `import { Disclosure } from "@practa11y/accessible-components";
+
+<Disclosure summary="Help with reference">The reference is on your letter.</Disclosure>`, `<details>
+  <summary>Help with reference</summary>
+  <p>The reference is on your letter.</p>
+</details>`, "Maps the disclosure to Disclosure."),
+		mapping("task-list", "ol", `<ol>
+  <li>
+    <a href="/task/contact">Contact details</a>
+    <span>Incomplete</span>
+  </li>
+</ol>`, `<ol>
+  <li>
+    <a href="/task/contact">Contact details</a>
+    <span>Incomplete</span>
+  </li>
+</ol>`, "accessible-components has no TaskList export. Keep named links and visible status text."),
+		mapping("summary-list", "dl", `<dl>
+  <div>
+    <dt>Name</dt>
+    <dd>Alex Morgan</dd>
+    <dd><button type="button">Change name</button></dd>
+  </div>
+</dl>`, `<dl>
+  <div>
+    <dt>Name</dt>
+    <dd>Alex Morgan</dd>
+    <dd><button type="button">Change name</button></dd>
+  </div>
+</dl>`, "accessible-components has no SummaryList export. Name each Change action after its key."),
+		mapping("exit-safety", "Dialog", `import { Dialog } from "@practa11y/accessible-components";
+
+<Dialog open={open} onOpenChange={setOpen} title="Leave without saving?" description="Your changes will be lost.">
+  <button type="button">Stay on this page</button>
+  <button type="button">Leave</button>
+</Dialog>`, `<div role="alertdialog" aria-modal="true" aria-labelledby="leave-title">
+  <h2 id="leave-title">Leave without saving?</h2>
+  <button type="button">Stay on this page</button>
+</div>`, "Safety dialogs map to Dialog, with the safer action first.")
+	];
+	var BY_ID = new Map(CODE_CONNECT_MAPPINGS.map((item) => [item.kitId, item]));
+	function getCodeConnectMapping(kitId) {
+		return BY_ID.get(kitId);
+	}
+	function inferKitComponentId(name, pluginId) {
+		if (pluginId && getKitItem(pluginId)) return pluginId;
+		const needle = name.trim().toLowerCase();
+		const match = KIT_CATALOG.find((item) => needle === item.name.toLowerCase() || needle.includes(item.name.toLowerCase()) || needle.includes(item.id));
+		return match === null || match === void 0 ? void 0 : match.id;
+	}
+	// src/handoff/landmarks.ts
+	var LANDMARK_PATTERNS = [
+		{
+			role: "banner",
+			pattern: /\b(header|banner|masthead)\b/i
+		},
+		{
+			role: "navigation",
+			pattern: /\b(nav|navigation|breadcrumb|pagination|menu)\b/i
+		},
+		{
+			role: "main",
+			pattern: /\b(main|main content)\b/i
+		},
+		{
+			role: "complementary",
+			pattern: /\b(aside|sidebar|complementary)\b/i
+		},
+		{
+			role: "contentinfo",
+			pattern: /\b(footer|contentinfo)\b/i
+		},
+		{
+			role: "search",
+			pattern: /\bsearch\b/i
+		},
+		{
+			role: "form",
+			pattern: /\bform\b/i
+		},
+		{
+			role: "region",
+			pattern: /\b(region|section)\b/i
+		}
+	];
+	function inferLandmarkRole(node) {
+		const haystack = nodeText(node);
+		for (const entry of LANDMARK_PATTERNS) if (entry.pattern.test(haystack)) return entry.role;
+	}
+	function inferRole(node) {
+		const landmark = inferLandmarkRole(node);
+		if (landmark) return landmark;
+		if (node.headingLevel || /(?:^|\b)(?:H|heading\s*)[1-6]\b/i.test(node.name)) return "heading";
+		const text = nodeText(node).toLowerCase();
+		if (/\bbutton\b/.test(text)) return "button";
+		if (/\blink\b/.test(text)) return "link";
+		if (/\b(checkbox)\b/.test(text)) return "checkbox";
+		if (/\bradio\b/.test(text)) return "radio";
+		if (/\b(combobox|select)\b/.test(text)) return "combobox";
+		if (/\b(textbox|input|textarea|field)\b/.test(text)) return "textbox";
+		if (/\btab\b/.test(text)) return "tab";
+		if (/\bdialog\b/.test(text)) return "dialog";
+		if (node.type === "TEXT") return "text";
+		return node.type.toLowerCase();
+	}
+	function accessibleNameFor(node) {
+		var _node$characters;
+		const fromText = (_node$characters = node.characters) === null || _node$characters === void 0 ? void 0 : _node$characters.trim();
+		if (fromText) return fromText;
+		return node.name.replace(/^(H[1-6]|heading\s*[1-6])\s*[:·|-]?\s*/i, "").trim() || node.name;
+	}
+	function statesFor(node) {
+		var _node$notes, _node$characters2, _haystack$match;
+		const states = /* @__PURE__ */ new Set();
+		if (node.variantProperties) for (const [key, value] of Object.entries(node.variantProperties)) states.add(`${key}=${value}`);
+		const haystack = `${node.name} ${(_node$notes = node.notes) !== null && _node$notes !== void 0 ? _node$notes : ""} ${(_node$characters2 = node.characters) !== null && _node$characters2 !== void 0 ? _node$characters2 : ""}`;
+		for (const flag of [
+			"disabled",
+			"error",
+			"invalid",
+			"expanded",
+			"collapsed",
+			"selected",
+			"checked",
+			"pressed",
+			"current",
+			"required",
+			"readonly",
+			"read-only",
+			"busy",
+			"loading"
+		]) if (new RegExp(`\\b${flag}\\b`, "i").test(haystack)) states.add(flag);
+		const aria = (_haystack$match = haystack.match(/aria-[a-z]+="[^"]+"/gi)) !== null && _haystack$match !== void 0 ? _haystack$match : [];
+		for (const item of aria) states.add(item);
+		return [...states];
+	}
+	// src/handoff/keyboard.ts
+	function keyboardFor(node) {
+		const kitId = inferKitComponentId(node.name, node.kitComponentId);
+		if (kitId) {
+			const spec = getPatternSpec(kitId);
+			if (spec) return spec.keyboard;
+		}
+		if (!isFocusable(node) && inferRole(node) !== "heading") return [];
+		const role = inferRole(node);
+		if (role === "button" || role === "tab") return ["Tab moves to the control.", "Enter or Space activates it."];
+		if (role === "link") return ["Tab moves to the link.", "Enter follows the link."];
+		if (role === "textbox" || role === "combobox") return ["Tab moves to the field.", "Type to enter a value."];
+		if (role === "checkbox" || role === "radio") return ["Tab moves to the control.", "Space toggles or selects it."];
+		if (isFocusable(node)) return ["Tab moves to this control."];
+		return [];
+	}
+	// src/handoff/annotations.ts
+	var PRACTA11Y_ANNOTATION_PREFIX = "Practa11y";
+	var ACCESSIBILITY_CATEGORY_LABEL = "Accessibility";
+	var PRACTA11Y_CATEGORY_LABEL = "Practa11y Accessibility";
+	var ANNOTATABLE_TYPES = /* @__PURE__ */ new Set([
+		"COMPONENT",
+		"COMPONENT_SET",
+		"ELLIPSE",
+		"FRAME",
+		"INSTANCE",
+		"LINE",
+		"POLYGON",
+		"RECTANGLE",
+		"STAR",
+		"TEXT",
+		"VECTOR"
+	]);
+	function isPracta11yAnnotation(annotation) {
+		var _annotation$label, _annotation$labelMark;
+		return `${(_annotation$label = annotation.label) !== null && _annotation$label !== void 0 ? _annotation$label : ""}\n${(_annotation$labelMark = annotation.labelMarkdown) !== null && _annotation$labelMark !== void 0 ? _annotation$labelMark : ""}`.trim().startsWith(PRACTA11Y_ANNOTATION_PREFIX);
+	}
+	function rebuildAnnotation(annotation) {
+		var _annotation$labelMark2, _annotation$label2;
+		const next = {};
+		const markdown = (_annotation$labelMark2 = annotation.labelMarkdown) === null || _annotation$labelMark2 === void 0 ? void 0 : _annotation$labelMark2.trim();
+		const label = (_annotation$label2 = annotation.label) === null || _annotation$label2 === void 0 ? void 0 : _annotation$label2.trim();
+		if (markdown) next.labelMarkdown = markdown;
+		else if (label) next.label = label;
+		if (annotation.categoryId) next.categoryId = annotation.categoryId;
+		if (annotation.properties && annotation.properties.length > 0) next.properties = annotation.properties.map((property) => ({ type: property.type }));
+		return next;
+	}
+	function mergeAnnotations(existing, nextLabelMarkdown, categoryId) {
+		const kept = existing.filter((annotation) => !isPracta11yAnnotation(annotation)).map(rebuildAnnotation);
+		if (nextLabelMarkdown) {
+			const owned = { labelMarkdown: nextLabelMarkdown };
+			if (categoryId) owned.categoryId = categoryId;
+			kept.push(owned);
+		}
+		return kept;
+	}
+	function chooseAccessibilityCategory(categories) {
+		const preset = categories.find((category) => category.label.toLowerCase() === ACCESSIBILITY_CATEGORY_LABEL.toLowerCase());
+		if (preset) return {
+			id: preset.id,
+			label: preset.label,
+			source: "preset-accessibility"
+		};
+		const custom = categories.find((category) => category.label === PRACTA11Y_CATEGORY_LABEL);
+		if (custom) return {
+			id: custom.id,
+			label: custom.label,
+			source: "existing-practa11y"
+		};
+		return {
+			label: PRACTA11Y_CATEGORY_LABEL,
+			source: "none"
+		};
+	}
+	function issuesForNode(report, nodeId) {
+		if (!report) return [];
+		return report.findings.filter((finding) => finding.nodeId === nodeId && finding.outcome !== "pass").map((finding) => `${finding.criterionIds.join(", ")} ${finding.title}: ${finding.guidance}`);
+	}
+	function annotationMarkdownForNode(node, report) {
+		var _node$componentName;
+		const headingLevel = headingLevelFromNode(node);
+		const landmark = inferLandmarkRole(node);
+		const kitId = inferKitComponentId((_node$componentName = node.componentName) !== null && _node$componentName !== void 0 ? _node$componentName : node.name, node.kitComponentId);
+		const mapping = kitId ? getCodeConnectMapping(kitId) : void 0;
+		if (!(Boolean(headingLevel) || Boolean(landmark) || isFocusable(node) || Boolean(kitId) || Boolean(node.notes) || issuesForNode(report, node.id).length > 0)) return;
+		const lines = [
+			`${PRACTA11Y_ANNOTATION_PREFIX} accessibility handoff`,
+			"",
+			`**Role:** ${inferRole(node)}`,
+			`**Accessible name:** ${accessibleNameFor(node)}`
+		];
+		if (headingLevel) lines.push(`**Heading:** H${headingLevel} ${headingText(node)}`);
+		if (landmark) lines.push(`**Landmark:** ${landmark}`);
+		const states = statesFor(node);
+		if (states.length > 0) lines.push(`**States:** ${states.join(", ")}`);
+		const keys = keyboardFor(node);
+		if (keys.length > 0) lines.push(`**Keyboard:** ${keys.join(" ")}`);
+		if (node.notes) lines.push(`**Notes:** ${node.notes}`);
+		if (mapping) {
+			lines.push("", `**Code Connect:** \`${mapping.exportName}\` from \`${mapping.importPath}\``);
+			lines.push("```tsx", mapping.snippet, "```");
+			lines.push("This mapping is source-only until a team publishes Code Connect. The package is not on the public npm registry.");
+		}
+		const issues = issuesForNode(report, node.id);
+		if (issues.length > 0) {
+			lines.push("", "**Open issues**");
+			for (const issue of issues) lines.push(`- ${issue}`);
+		}
+		lines.push("", `Verify the built page with Practa11y Checker: ${CHECKER_HOME}`);
+		return lines.join("\n");
+	}
+	function planNativeAnnotations(document, report) {
+		const drafts = [];
+		const frameNode = {
+			id: document.id,
+			name: document.name,
+			type: "FRAME",
+			x: 0,
+			y: 0,
+			width: document.width,
+			height: document.height,
+			visible: true,
+			opacity: 1,
+			fills: document.fills,
+			strokes: [],
+			strokeWeight: 0,
+			children: document.children
+		};
+		if (document.notes) frameNode.notes = document.notes;
+		if (document.kitComponentId) frameNode.kitComponentId = document.kitComponentId;
+		if (document.kitVariant) frameNode.kitVariant = document.kitVariant;
+		const frameMarkdown = annotationMarkdownForNode(frameNode, report);
+		if (frameMarkdown) drafts.push({
+			nodeId: document.id,
+			nodeName: document.name,
+			labelMarkdown: frameMarkdown
+		});
+		else drafts.push({
+			nodeId: document.id,
+			nodeName: document.name,
+			labelMarkdown: [
+				`${PRACTA11Y_ANNOTATION_PREFIX} accessibility handoff`,
+				"",
+				`Frame **${document.name}** on ${document.pageName}.`,
+				"Inspect child layers for names, roles, keyboard notes, and open issues.",
+				`Verify the built page with Practa11y Checker: ${CHECKER_HOME}`
+			].join("\n")
+		});
+		for (const visit of walkNodes(document.children)) {
+			if (!ANNOTATABLE_TYPES.has(visit.node.type)) continue;
+			const markdown = annotationMarkdownForNode(visit.node, report);
+			if (!markdown) continue;
+			drafts.push({
+				nodeId: visit.node.id,
+				nodeName: visit.node.name,
+				labelMarkdown: markdown
+			});
+		}
+		return drafts;
+	}
+	function stalePracta11yNodeIds(previouslyAnnotatedIds, nextDrafts) {
+		const next = new Set(nextDrafts.map((draft) => draft.nodeId));
+		return previouslyAnnotatedIds.filter((id) => !next.has(id));
+	}
+	// src/plugin/native-annotations.ts
+	var ANNOTATED_KEY = "practa11y-annotated-ids";
+	function supportsAnnotations(node) {
+		return "annotations" in node;
+	}
+	async function resolveCategory() {
+		if (!figma.annotations) return {
+			label: PRACTA11Y_CATEGORY_LABEL,
+			source: "none"
+		};
+		const choice = chooseAccessibilityCategory(await figma.annotations.getAnnotationCategoriesAsync());
+		if (choice.source !== "none") return choice;
+		try {
+			const created = await figma.annotations.addAnnotationCategoryAsync({
+				label: PRACTA11Y_CATEGORY_LABEL,
+				color: "teal"
+			});
+			return {
+				id: created.id,
+				label: created.label,
+				source: "created-practa11y"
+			};
+		} catch (_unused) {
+			return {
+				label: PRACTA11Y_CATEGORY_LABEL,
+				source: "none"
+			};
+		}
+	}
+	function previouslyAnnotatedIds() {
+		const raw = figma.currentPage.getPluginData(ANNOTATED_KEY);
+		if (!raw) return [];
+		try {
+			const parsed = JSON.parse(raw);
+			return Array.isArray(parsed) ? parsed.filter((item) => typeof item === "string") : [];
+		} catch (_unused2) {
+			return [];
+		}
+	}
+	async function writeDraft(draft, categoryId) {
+		const node = await figma.getNodeByIdAsync(draft.nodeId);
+		if (!node || !supportsAnnotations(node)) return false;
+		node.annotations = mergeAnnotations(node.annotations, draft.labelMarkdown, categoryId);
+		return true;
+	}
+	async function clearOwned(nodeId) {
+		const node = await figma.getNodeByIdAsync(nodeId);
+		if (!node || !supportsAnnotations(node)) return;
+		node.annotations = mergeAnnotations(node.annotations, void 0);
+	}
+	async function writeNativeAnnotations() {
+		if (figma.editorType === "dev") throw new Error("Dev Mode can read annotations. Switch to Design Mode to write them onto layers.");
+		const category = await resolveCategory();
+		const documents = readDesignSelection();
+		const drafts = [];
+		for (const document of documents) {
+			const report = runDesignChecks(document);
+			drafts.push(...planNativeAnnotations(document, report));
+		}
+		let written = 0;
+		let skipped = 0;
+		for (const draft of drafts) if (await writeDraft(draft, category.id)) written += 1;
+		else skipped += 1;
+		for (const staleId of stalePracta11yNodeIds(previouslyAnnotatedIds(), drafts)) await clearOwned(staleId);
+		figma.currentPage.setPluginData(ANNOTATED_KEY, JSON.stringify(drafts.map((draft) => draft.nodeId)));
+		return {
+			written,
+			skipped,
+			category
+		};
+	}
+	// src/rules/catalog.ts
+	function criterion(id, title, level, principle, guideline, understandingSlug, designerSummary, designerChecks, relatedStamps, newInWcag22 = false) {
+		return {
+			id,
+			title,
+			level,
+			principle,
+			guideline,
+			newInWcag22,
+			designerSummary,
+			designerChecks,
+			relatedStamps,
+			understandingSlug
+		};
+	}
+	var WCAG_22_CATALOG = [
+		criterion("1.1.1", "Non-text Content", "A", "Perceivable", "1.1 Text Alternatives", "non-text-content", "Every meaningful image, icon, and chart needs a text equivalent. Decorative art should be marked so assistive technology can skip it.", [
+			"Stamp informative images with a concise alt note.",
+			"Mark decorative visuals so they are ignored.",
+			"Give complex charts a longer description or data table."
+		], ["media"]),
+		criterion("1.2.1", "Audio-only and Video-only (Prerecorded)", "A", "Perceivable", "1.2 Time-based Media", "audio-only-and-video-only-prerecorded", "Prerecorded audio needs a transcript. Prerecorded silent video needs a transcript or audio track that carries the same information.", ["Note whether a clip is audio-only or video-only.", "Attach a transcript or equivalent media alternative."], ["media"]),
+		criterion("1.2.2", "Captions (Prerecorded)", "A", "Perceivable", "1.2 Time-based Media", "captions-prerecorded", "Prerecorded video with speech or meaningful sound needs captions that include dialogue and important non-speech audio.", ["Confirm captions exist for recorded video.", "Include speaker names and key sound cues."], ["media"]),
+		criterion("1.2.3", "Audio Description or Media Alternative (Prerecorded)", "A", "Perceivable", "1.2 Time-based Media", "audio-description-or-media-alternative-prerecorded", "If a video shows information that is only visual, provide audio description or a full media alternative.", ["Identify scenes that rely on visuals alone.", "Plan description or a text alternative for those scenes."], ["media"]),
+		criterion("1.2.4", "Captions (Live)", "AA", "Perceivable", "1.2 Time-based Media", "captions-live", "Live video with speech needs real-time captions.", ["Flag live streams and webinars.", "Confirm a captioning path exists before launch."], ["media"]),
+		criterion("1.2.5", "Audio Description (Prerecorded)", "AA", "Perceivable", "1.2 Time-based Media", "audio-description-prerecorded", "Prerecorded video needs audio description for visual information that is not already spoken.", ["Review silent demonstrations and on-screen text.", "Specify where description tracks will play."], ["media"]),
+		criterion("1.2.6", "Sign Language (Prerecorded)", "AAA", "Perceivable", "1.2 Time-based Media", "sign-language-prerecorded", "Offer sign language interpretation for prerecorded audio content when aiming for AAA.", ["Identify long-form spoken media.", "Reserve space for an interpreter window if required."], ["media"]),
+		criterion("1.2.7", "Extended Audio Description (Prerecorded)", "AAA", "Perceivable", "1.2 Time-based Media", "extended-audio-description-prerecorded", "When pauses are too short for standard description, provide extended audio description.", ["Look for dense visual sequences.", "Plan pause points or an extended description version."], ["media"]),
+		criterion("1.2.8", "Media Alternative (Prerecorded)", "AAA", "Perceivable", "1.2 Time-based Media", "media-alternative-prerecorded", "Provide a full text alternative for prerecorded synchronized media and video-only media.", ["Prepare a complete transcript-style alternative.", "Keep it linked next to the media."], ["media"]),
+		criterion("1.2.9", "Audio-only (Live)", "AAA", "Perceivable", "1.2 Time-based Media", "audio-only-live", "Live audio-only broadcasts need a text alternative that presents equivalent information.", ["Flag live audio sessions.", "Plan live captioning or a running transcript."], ["media"]),
+		criterion("1.3.1", "Info and Relationships", "A", "Perceivable", "1.3 Adaptable", "info-and-relationships", "Visual structure must also exist in the accessibility tree: landmarks, headings, lists, tables, and form labels.", [
+			"Stamp landmarks for header, nav, main, and footer.",
+			"Mark heading levels instead of relying on type size.",
+			"Pair every input with a visible label."
+		], [
+			"landmark",
+			"heading",
+			"speech"
+		]),
+		criterion("1.3.2", "Meaningful Sequence", "A", "Perceivable", "1.3 Adaptable", "meaningful-sequence", "Reading and focus order should follow the intended meaning, even when the visual layout is multi-column.", ["Number the intended reading order.", "Watch for CSS or canvas order that diverges from the story."], ["focus", "heading"]),
+		criterion("1.3.3", "Sensory Characteristics", "A", "Perceivable", "1.3 Adaptable", "sensory-characteristics", "Instructions must not rely only on shape, size, colour, or position, such as “click the round button on the right”.", ["Rewrite instructions to name the control.", "Keep icons paired with text or accessible names."], ["speech"]),
+		criterion("1.3.4", "Orientation", "AA", "Perceivable", "1.3 Adaptable", "orientation", "Do not lock a view to portrait or landscape unless a specific orientation is essential.", ["Check mobile frames in both orientations.", "Avoid copy that says the experience only works one way."], []),
+		criterion("1.3.5", "Identify Input Purpose", "AA", "Perceivable", "1.3 Adaptable", "identify-input-purpose", "Common personal fields should expose their purpose so browsers and assistive tools can autofill them.", ["Label name, email, phone, and address fields clearly.", "Note autocomplete purpose in the handoff."], ["speech"]),
+		criterion("1.3.6", "Identify Purpose", "AAA", "Perceivable", "1.3 Adaptable", "identify-purpose", "Icons, regions, and controls should expose purpose so personalisation tools can adapt the interface.", ["Use consistent landmark and icon meaning.", "Avoid unlabeled decorative controls."], ["landmark", "speech"]),
+		criterion("1.4.1", "Use of Color", "A", "Perceivable", "1.4 Distinguishable", "use-of-color", "Colour alone must not be the only way to convey state, errors, links, or required fields.", ["Pair colour with text, icon, or pattern.", "Check error, selected, and visited states."], ["contrast"]),
+		criterion("1.4.2", "Audio Control", "A", "Perceivable", "1.4 Distinguishable", "audio-control", "If audio plays automatically for more than three seconds, provide a pause, stop, or volume control.", ["Flag autoplaying media.", "Place a visible control near the player."], ["media", "target"]),
+		criterion("1.4.3", "Contrast (Minimum)", "AA", "Perceivable", "1.4 Distinguishable", "contrast-minimum", "Body text needs at least 4.5:1 contrast. Large text needs at least 3:1.", ["Measure text against its real background.", "Stamp the ratio and pass or fail result."], ["contrast"]),
+		criterion("1.4.4", "Resize Text", "AA", "Perceivable", "1.4 Distinguishable", "resize-text", "Text must remain readable and usable when enlarged to 200 percent.", ["Avoid clipping in cards and buttons.", "Leave room for wrapped labels."], []),
+		criterion("1.4.5", "Images of Text", "AA", "Perceivable", "1.4 Distinguishable", "images-of-text", "Prefer real text over pictures of text, except for logos or essential customisation.", ["Replace text-in-image banners with live type.", "If an image of text is essential, match the wording in alt text."], ["media"]),
+		criterion("1.4.6", "Contrast (Enhanced)", "AAA", "Perceivable", "1.4 Distinguishable", "contrast-enhanced", "Enhanced contrast asks for 7:1 on normal text and 4.5:1 on large text.", ["Re-measure critical reading surfaces.", "Stamp AAA results separately from AA."], ["contrast"]),
+		criterion("1.4.7", "Low or No Background Audio", "AAA", "Perceivable", "1.4 Distinguishable", "low-or-no-background-audio", "Foreground speech should be easy to hear, with little or no competing background audio.", ["Review voiceover mixes.", "Avoid music beds under instructional speech."], ["media"]),
+		criterion("1.4.8", "Visual Presentation", "AAA", "Perceivable", "1.4 Distinguishable", "visual-presentation", "Long-form text should support user control of colours, width, spacing, and alignment.", ["Avoid justified text in reading views.", "Keep line length comfortable."], []),
+		criterion("1.4.9", "Images of Text (No Exception)", "AAA", "Perceivable", "1.4 Distinguishable", "images-of-text-no-exception", "At AAA, images of text are limited to pure decoration or essential presentation.", ["Audit marketing graphics for baked-in copy.", "Move essential words into live text."], ["media"]),
+		criterion("1.4.10", "Reflow", "AA", "Perceivable", "1.4 Distinguishable", "reflow", "Content should reflow to a 320 CSS pixel width without two-dimensional scrolling, except for data tables and maps.", ["Design a narrow breakpoint.", "Keep sticky chrome from trapping content."], []),
+		criterion("1.4.11", "Non-text Contrast", "AA", "Perceivable", "1.4 Distinguishable", "non-text-contrast", "Control boundaries, icons that convey meaning, and focus indicators need at least 3:1 contrast against adjacent colours.", ["Measure input borders and icon buttons.", "Check selected and unselected states."], ["contrast"]),
+		criterion("1.4.12", "Text Spacing", "AA", "Perceivable", "1.4 Distinguishable", "text-spacing", "Layouts must survive user text-spacing overrides without clipping or overlapping.", ["Avoid fixed-height text containers.", "Leave padding around wrapped labels."], []),
+		criterion("1.4.13", "Content on Hover or Focus", "AA", "Perceivable", "1.4 Distinguishable", "content-on-hover-or-focus", "Hover and focus popups must be dismissible, hoverable, and persistent until dismissed or no longer relevant.", ["Do not hide tooltips the moment the pointer leaves the trigger.", "Allow Escape to close extra content."], ["focus"]),
+		criterion("2.1.1", "Keyboard", "A", "Operable", "2.1 Keyboard Accessible", "keyboard", "Every function must work with a keyboard, without requiring a pointer path.", ["Tab through the intended flow.", "Stamp custom widgets with key notes."], ["focus"]),
+		criterion("2.1.2", "No Keyboard Trap", "A", "Operable", "2.1 Keyboard Accessible", "no-keyboard-trap", "Keyboard users must be able to move into and out of every component.", ["Check dialogs, embeds, and carousels.", "Document Escape and close behaviour."], ["focus"]),
+		criterion("2.1.3", "Keyboard (No Exception)", "AAA", "Operable", "2.1 Keyboard Accessible", "keyboard-no-exception", "At AAA, keyboard access has no timing or path exceptions.", ["Remove pointer-only shortcuts.", "Provide keyboard equivalents for every gesture."], ["focus"]),
+		criterion("2.1.4", "Character Key Shortcuts", "A", "Operable", "2.1 Keyboard Accessible", "character-key-shortcuts", "Single-character shortcuts must be remappable, disableable, or active only on focus.", ["List any letter or symbol shortcuts.", "Avoid global single-key bindings."], ["focus"]),
+		criterion("2.2.1", "Timing Adjustable", "A", "Operable", "2.2 Enough Time", "timing-adjustable", "Time limits need a way to turn them off, adjust them, or extend them, with limited exceptions.", ["Flag session timeouts and carousels.", "Show remaining time where a limit exists."], []),
+		criterion("2.2.2", "Pause, Stop, Hide", "A", "Operable", "2.2 Enough Time", "pause-stop-hide", "Moving, blinking, or auto-updating content that lasts more than five seconds needs a pause, stop, or hide control.", ["Identify autoplaying motion.", "Place a persistent pause control."], ["target"]),
+		criterion("2.2.3", "No Timing", "AAA", "Operable", "2.2 Enough Time", "no-timing", "At AAA, timing is not an essential part of the activity, except for synchronized media and real-time events.", ["Remove countdown pressure from core tasks.", "Keep timed media clearly identified."], []),
+		criterion("2.2.4", "Interruptions", "AAA", "Operable", "2.2 Enough Time", "interruptions", "Users should be able to postpone or suppress interruptions, except emergencies.", ["Avoid unsolicited modals.", "Let people defer non-critical alerts."], []),
+		criterion("2.2.5", "Re-authenticating", "AAA", "Operable", "2.2 Enough Time", "re-authenticating", "When a session expires, people should be able to continue without losing entered data.", ["Preserve form drafts across timeout.", "Explain re-authentication clearly."], []),
+		criterion("2.2.6", "Timeouts", "AAA", "Operable", "2.2 Enough Time", "timeouts", "Warn users about inactivity timeouts that could cause data loss, unless the data is kept for a long period.", ["Document session length.", "Warn before expiry."], []),
+		criterion("2.3.1", "Three Flashes or Below Threshold", "A", "Operable", "2.3 Seizures and Physical Reactions", "three-flashes-or-below-threshold", "Do not flash content more than three times in one second unless it is below the flash thresholds.", ["Review motion and video for strobing.", "Avoid high-contrast flicker."], ["media"]),
+		criterion("2.3.2", "Three Flashes", "AAA", "Operable", "2.3 Seizures and Physical Reactions", "three-flashes", "At AAA, content must not flash more than three times in one second.", ["Remove decorative flashing.", "Check loading animations."], ["media"]),
+		criterion("2.3.3", "Animation from Interactions", "AAA", "Operable", "2.3 Seizures and Physical Reactions", "animation-from-interactions", "Motion triggered by interaction should be disableable unless it is essential.", ["Respect reduced motion.", "Avoid large parallax on focus or scroll."], []),
+		criterion("2.4.1", "Bypass Blocks", "A", "Operable", "2.4 Navigable", "bypass-blocks", "Provide a way to skip repeated blocks such as navigation.", ["Stamp a skip link or landmark path.", "Keep header and nav identifiable."], ["landmark"]),
+		criterion("2.4.2", "Page Titled", "A", "Operable", "2.4 Navigable", "page-titled", "Each view needs a title that describes its topic or purpose.", ["Write unique frame or page titles.", "Match the H1 to the view purpose."], ["heading"]),
+		criterion("2.4.3", "Focus Order", "A", "Operable", "2.4 Navigable", "focus-order", "Focus order must preserve meaning and operability.", ["Number the Tab sequence.", "Fix visual order that jumps around the canvas."], ["focus"]),
+		criterion("2.4.4", "Link Purpose (In Context)", "A", "Operable", "2.4 Navigable", "link-purpose-in-context", "Link purpose should be clear from the link text or its surrounding context.", ["Avoid repeated “Read more” with no context.", "Name the destination in the link."], ["speech"]),
+		criterion("2.4.5", "Multiple Ways", "AA", "Operable", "2.4 Navigable", "multiple-ways", "Offer more than one way to find a page, such as navigation plus search, unless the page is a step in a process.", ["Show search or a sitemap path.", "Keep primary nav consistent."], ["landmark"]),
+		criterion("2.4.6", "Headings and Labels", "AA", "Operable", "2.4 Navigable", "headings-and-labels", "Headings and labels must describe topic or purpose.", ["Write specific headings.", "Avoid vague labels such as “Field 1”."], ["heading", "speech"]),
+		criterion("2.4.7", "Focus Visible", "AA", "Operable", "2.4 Navigable", "focus-visible", "Keyboard focus must be visible.", ["Design a clear focus ring.", "Never remove outlines without a replacement."], ["contrast", "focus"]),
+		criterion("2.4.8", "Location", "AAA", "Operable", "2.4 Navigable", "location", "Help people understand where they are in a set of pages.", ["Show breadcrumbs or current nav state.", "Keep the current item announced."], ["landmark"]),
+		criterion("2.4.9", "Link Purpose (Link Only)", "AAA", "Operable", "2.4 Navigable", "link-purpose-link-only", "At AAA, each link should make sense from its own text.", ["Make every link self-describing.", "Avoid relying on nearby sentences."], ["speech"]),
+		criterion("2.4.10", "Section Headings", "AAA", "Operable", "2.4 Navigable", "section-headings", "Use headings to organise sections of content.", ["Give each major section a heading.", "Keep the outline sequential."], ["heading"]),
+		criterion("2.4.11", "Focus Not Obscured (Minimum)", "AA", "Operable", "2.4 Navigable", "focus-not-obscured-minimum", "When a control receives keyboard focus, sticky headers, footers, and banners must not hide it completely.", [
+			"Check focused fields under sticky chrome.",
+			"Leave scroll padding so the focused item remains at least partly visible.",
+			"Review cookie bars and chat launchers."
+		], ["focus"], true),
+		criterion("2.4.12", "Focus Not Obscured (Enhanced)", "AAA", "Operable", "2.4 Navigable", "focus-not-obscured-enhanced", "At AAA, the focused control must remain fully visible. Author-created sticky chrome must not cover any part of it.", [
+			"Ensure the entire focused component stays visible.",
+			"Reserve space above sticky footers.",
+			"Test long forms and compact mobile frames."
+		], ["focus"], true),
+		criterion("2.4.13", "Focus Appearance", "AAA", "Operable", "2.4 Navigable", "focus-appearance", "The focus indicator should be large enough and contrasty enough: at least a 2 CSS pixel perimeter or equivalent area, with 3:1 change-of-contrast.", [
+			"Draw a 3px focus ring in this kit as a practical default.",
+			"Measure indicator contrast against adjacent colours.",
+			"Avoid indicators that only change a faint shadow."
+		], ["contrast", "focus"], true),
+		criterion("2.5.1", "Pointer Gestures", "A", "Operable", "2.5 Input Modalities", "pointer-gestures", "Multipoint or path-based gestures need a single-pointer alternative unless the gesture is essential.", ["Provide buttons for pinch and swipe actions.", "Do not require a custom path to complete a task."], ["target"]),
+		criterion("2.5.2", "Pointer Cancellation", "A", "Operable", "2.5 Input Modalities", "pointer-cancellation", "Actions should complete on pointer up, with a way to abort, unless down-event activation is essential.", ["Avoid destructive actions on press.", "Allow drag-off cancel for buttons."], ["target"]),
+		criterion("2.5.3", "Label in Name", "A", "Operable", "2.5 Input Modalities", "label-in-name", "The accessible name of a control should contain the visible label text.", ["Keep visible button text inside the accessible name.", "Do not replace a visible label with unrelated aria text."], ["speech"]),
+		criterion("2.5.4", "Motion Actuation", "A", "Operable", "2.5 Input Modalities", "motion-actuation", "Functions triggered by device motion need a UI control and a way to disable the motion trigger.", ["Provide a button for shake or tilt actions.", "Document how to turn motion off."], ["target"]),
+		criterion("2.5.5", "Target Size (Enhanced)", "AAA", "Operable", "2.5 Input Modalities", "target-size-enhanced", "Enhanced target size asks for 44×44 CSS pixels, with limited exceptions.", ["Measure icon buttons and close controls.", "Stamp AAA size separately from the 24×24 AA minimum."], ["target"]),
+		criterion("2.5.6", "Concurrent Input Mechanisms", "AAA", "Operable", "2.5 Input Modalities", "concurrent-input-mechanisms", "Do not restrict input to one modality when others are available on the platform.", ["Support keyboard, pointer, and touch together.", "Avoid “touch only” modes."], ["focus", "target"]),
+		criterion("2.5.7", "Dragging Movements", "AA", "Operable", "2.5 Input Modalities", "dragging-movements", "Any action that uses dragging needs a single-pointer alternative that does not require dragging, unless dragging is essential.", [
+			"Pair sliders and reorder lists with buttons or fields.",
+			"Stamp a dragging-alternative note on drag handles.",
+			"Keep map panning from being the only way to complete a task."
+		], ["target"], true),
+		criterion("2.5.8", "Target Size (Minimum)", "AA", "Operable", "2.5 Input Modalities", "target-size-minimum", "Pointer targets should be at least 24×24 CSS pixels, or meet a documented spacing, equivalent, inline, user-agent, or essential exception.", [
+			"Measure compact icon buttons and pagination.",
+			"If a target is smaller, check 24px spacing to neighbours.",
+			"Stamp the measured size and AA result."
+		], ["target"], true),
+		criterion("3.1.1", "Language of Page", "A", "Understandable", "3.1 Readable", "language-of-page", "The default language of each page must be programmatically set.", ["Note the page language in the handoff.", "Keep the H1 language consistent with the page."], []),
+		criterion("3.1.2", "Language of Parts", "AA", "Understandable", "3.1 Readable", "language-of-parts", "Passages in another language should be marked so pronunciation can change.", ["Flag quotes or phrases in another language.", "Avoid mixing languages inside one unlabeled control."], []),
+		criterion("3.1.3", "Unusual Words", "AAA", "Understandable", "3.1 Readable", "unusual-words", "Provide a way to learn unusual words, jargon, and idioms.", ["Define specialist terms.", "Keep a glossary for dense content."], []),
+		criterion("3.1.4", "Abbreviations", "AAA", "Understandable", "3.1 Readable", "abbreviations", "Provide an expanded form or meaning for abbreviations.", ["Spell out acronyms on first use.", "Avoid unexplained internal shorthand."], []),
+		criterion("3.1.5", "Reading Level", "AAA", "Understandable", "3.1 Readable", "reading-level", "When text is more advanced than lower secondary level, provide a simpler supplement.", ["Offer a plain-language summary for complex policies.", "Keep task instructions short."], []),
+		criterion("3.1.6", "Pronunciation", "AAA", "Understandable", "3.1 Readable", "pronunciation", "Provide pronunciation when meaning is ambiguous without it.", ["Flag heteronyms and names.", "Add pronunciation help where needed."], []),
+		criterion("3.2.1", "On Focus", "A", "Understandable", "3.2 Predictable", "on-focus", "Receiving focus must not trigger a change of context.", ["Do not open a new view just because a field is focused.", "Keep menus closed until activation."], ["focus"]),
+		criterion("3.2.2", "On Input", "A", "Understandable", "3.2 Predictable", "on-input", "Changing a setting must not automatically change context unless the user was told beforehand.", ["Avoid auto-submitting selects.", "Warn before a control navigates away."], []),
+		criterion("3.2.3", "Consistent Navigation", "AA", "Understandable", "3.2 Predictable", "consistent-navigation", "Repeated navigation should appear in the same relative order across a set of pages.", ["Keep nav order stable.", "Stamp the primary navigation landmark."], ["landmark"]),
+		criterion("3.2.4", "Consistent Identification", "AA", "Understandable", "3.2 Predictable", "consistent-identification", "Components with the same function should be identified consistently.", ["Reuse the same name for the same action.", "Keep icon meaning stable."], ["speech"]),
+		criterion("3.2.5", "Change on Request", "AAA", "Understandable", "3.2 Predictable", "change-on-request", "Context changes should happen only on request, or users should be able to turn automatic changes off.", ["Avoid surprise redirects.", "Give people control of auto-refresh."], []),
+		criterion("3.2.6", "Consistent Help", "A", "Understandable", "3.2 Predictable", "consistent-help", "If help is repeated across a set of pages, it must appear in the same relative order. Help includes contact details, human contact, self-help, and automated chat.", [
+			"Place help in a consistent header, footer, or side region.",
+			"Keep chat launchers in the same corner.",
+			"Do not move contact links between steps of a flow."
+		], ["landmark"], true),
+		criterion("3.3.1", "Error Identification", "A", "Understandable", "3.3 Input Assistance", "error-identification", "If an input error is detected, identify the item and describe the error in text.", ["Do not rely on a red border alone.", "Place the error next to the field."], ["speech", "contrast"]),
+		criterion("3.3.2", "Labels or Instructions", "A", "Understandable", "3.3 Input Assistance", "labels-or-instructions", "Provide labels or instructions when content requires user input.", ["Keep visible labels.", "Explain format and required fields before submit."], ["speech"]),
+		criterion("3.3.3", "Error Suggestion", "AA", "Understandable", "3.3 Input Assistance", "error-suggestion", "When an error is detected and suggestions are known, offer them unless that would break security or purpose.", ["Suggest the expected format.", "Keep suggestions specific."], ["speech"]),
+		criterion("3.3.4", "Error Prevention (Legal, Financial, Data)", "AA", "Understandable", "3.3 Input Assistance", "error-prevention-legal-financial-data", "Legal, financial, and data-changing submissions must be reversible, checked, or confirmed.", ["Add a review step.", "Allow undo for destructive submissions."], []),
+		criterion("3.3.5", "Help", "AAA", "Understandable", "3.3 Input Assistance", "help", "Provide context-sensitive help.", ["Place help next to complex fields.", "Keep help text available on focus."], ["landmark"]),
+		criterion("3.3.6", "Error Prevention (All)", "AAA", "Understandable", "3.3 Input Assistance", "error-prevention-all", "All submissions that require the user to enter information should be reversible, checked, or confirmed.", ["Add confirmation for important forms.", "Allow review before send."], []),
+		criterion("3.3.7", "Redundant Entry", "A", "Understandable", "3.3 Input Assistance", "redundant-entry", "Information already entered in the same process should be auto-populated or available to select, unless re-entry is essential, required for security, or the earlier value is no longer valid.", [
+			"Reuse shipping details for billing when appropriate.",
+			"Show previously entered values instead of blank fields.",
+			"Do not force people to retype the same data across steps."
+		], ["speech"], true),
+		criterion("3.3.8", "Accessible Authentication (Minimum)", "AA", "Understandable", "3.3 Input Assistance", "accessible-authentication-minimum", "A cognitive function test such as remembering a password or solving a puzzle must not be required unless an alternative, assistance, or object-recognition exception applies. Password managers and paste should work.", [
+			"Allow paste into password and code fields.",
+			"Support password managers.",
+			"Avoid puzzle-only sign-in."
+		], ["speech"], true),
+		criterion("3.3.9", "Accessible Authentication (Enhanced)", "AAA", "Understandable", "3.3 Input Assistance", "accessible-authentication-enhanced", "At AAA, cognitive tests are further limited: object recognition and personal-content exceptions no longer apply.", [
+			"Prefer passkeys, email links, or copy-paste codes.",
+			"Do not require identifying pictures as the only path.",
+			"Keep authentication free of memory puzzles."
+		], ["speech"], true),
+		criterion("4.1.2", "Name, Role, Value", "A", "Robust", "4.1 Compatible", "name-role-value", "Custom controls must expose an accurate name, role, and value, including states such as expanded, checked, and selected.", [
+			"Stamp accessible name, role, and state.",
+			"Prefer native controls in the handoff.",
+			"Announce live updates with polite or assertive notes."
+		], ["speech"]),
+		criterion("4.1.3", "Status Messages", "AA", "Robust", "4.1 Compatible", "status-messages", "Status updates that do not take focus still need to be announced, such as result counts, toasts, and errors.", ["Mark polite live regions for routine updates.", "Use assertive only for urgent interruptions."], ["speech"])
+	];
+	function getCriterion(id) {
+		return WCAG_22_CATALOG.find((item) => item.id === id);
+	}
+	// src/handoff/types.ts
+	var HANDOFF_SCHEMA_VERSION = "1.0.0";
+	var HANDOFF_SCHEMA_ID = "https://practa11y.com/schemas/figma-a11y-kit/handoff-1.0.0.json";
+	// src/handoff/spec.ts
+	function highestLevel(ids) {
+		const rank = {
+			A: 1,
+			AA: 2,
+			AAA: 3
+		};
+		let best = "unknown";
+		for (const id of ids) {
+			const criterion = getCriterion(id);
+			if (!criterion) continue;
+			if (best === "unknown" || rank[criterion.level] < rank[best]) best = criterion.level;
+		}
+		return best;
+	}
+	function issueFromFinding(finding, document) {
+		if (finding.outcome === "pass") return;
+		const issue = {
+			id: finding.id,
+			frameId: document.id,
+			frameName: document.name,
+			criterionIds: finding.criterionIds,
+			level: highestLevel(finding.criterionIds),
+			outcome: finding.outcome,
+			title: finding.title,
+			detail: finding.detail,
+			suggestedFix: finding.guidance
+		};
+		if (finding.nodeId) issue.nodeId = finding.nodeId;
+		if (finding.nodeName) issue.nodeName = finding.nodeName;
+		return issue;
+	}
+	function collectNodes(document) {
+		return walkNodes(document.children).map((visit) => visit.node);
+	}
+	function buildFrameSpec(document, report = runDesignChecks(document)) {
+		const nodes = collectNodes(document);
+		const issues = report.findings.flatMap((finding) => {
+			const issue = issueFromFinding(finding, document);
+			return issue ? [issue] : [];
+		});
+		const findingsByNode = /* @__PURE__ */ new Map();
+		for (const finding of report.findings) {
+			var _findingsByNode$get;
+			if (!finding.nodeId) continue;
+			const list = (_findingsByNode$get = findingsByNode.get(finding.nodeId)) !== null && _findingsByNode$get !== void 0 ? _findingsByNode$get : [];
+			list.push(finding);
+			findingsByNode.set(finding.nodeId, list);
+		}
+		const readingOrder = nodes.map((node, index) => ({
+			index: index + 1,
+			nodeId: node.id,
+			name: node.name,
+			role: inferRole(node)
+		}));
+		const focusOrder = nodes.filter((node) => isFocusable(node)).map((node, index) => ({
+			index: index + 1,
+			nodeId: node.id,
+			name: accessibleNameFor(node),
+			role: inferRole(node)
+		}));
+		const focusIndexById = new Map(focusOrder.map((item) => [item.nodeId, item.index]));
+		const headings = nodes.flatMap((node) => {
+			const level = headingLevelFromNode(node);
+			if (!level) return [];
+			return [{
+				nodeId: node.id,
+				nodeName: node.name,
+				level,
+				text: headingText(node)
+			}];
+		});
+		const landmarks = nodes.flatMap((node) => {
+			const role = inferLandmarkRole(node);
+			if (!role) return [];
+			return [{
+				nodeId: node.id,
+				name: node.name,
+				role,
+				label: accessibleNameFor(node)
+			}];
+		});
+		const accessibleNames = nodes.filter((node) => isFocusable(node) || inferRole(node) === "heading" || Boolean(inferLandmarkRole(node))).map((node) => ({
+			nodeId: node.id,
+			name: node.name,
+			accessibleName: accessibleNameFor(node),
+			role: inferRole(node)
+		}));
+		const states = nodes.flatMap((node) => statesFor(node).map((state) => ({
+			nodeId: node.id,
+			name: node.name,
+			state
+		})));
+		const keyboard = nodes.flatMap((node) => {
+			const keys = keyboardFor(node);
+			if (keys.length === 0) return [];
+			return [{
+				nodeId: node.id,
+				name: node.name,
+				keys
+			}];
+		});
+		const nodeRecords = {};
+		const rootRecord = {
+			id: document.id,
+			name: document.name,
+			type: "FRAME",
+			role: inferRole(_objectSpread2(_objectSpread2({
+				id: document.id,
+				name: document.name,
+				type: "FRAME",
+				x: 0,
+				y: 0,
+				width: document.width,
+				height: document.height,
+				visible: true,
+				opacity: 1,
+				fills: document.fills,
+				strokes: [],
+				strokeWeight: 0,
+				children: document.children
+			}, document.notes ? { notes: document.notes } : {}), document.kitComponentId ? { kitComponentId: document.kitComponentId } : {})),
+			accessibleName: document.name,
+			readingIndex: 0,
+			states: [],
+			keyboard: [],
+			criterionIds: []
+		};
+		if (document.kitComponentId && getKitItem(document.kitComponentId)) rootRecord.kitComponentId = document.kitComponentId;
+		if (document.kitVariant) rootRecord.kitVariant = document.kitVariant;
+		if (document.notes) rootRecord.notes = document.notes;
+		nodeRecords[document.id] = rootRecord;
+		nodes.forEach((node, index) => {
+			var _findingsByNode$get2, _node$componentName;
+			const record = {
+				id: node.id,
+				name: node.name,
+				type: node.type,
+				role: inferRole(node),
+				accessibleName: accessibleNameFor(node),
+				readingIndex: index + 1,
+				states: statesFor(node),
+				keyboard: keyboardFor(node),
+				criterionIds: [...new Set(((_findingsByNode$get2 = findingsByNode.get(node.id)) !== null && _findingsByNode$get2 !== void 0 ? _findingsByNode$get2 : []).flatMap((finding) => finding.criterionIds))]
+			};
+			const headingLevel = headingLevelFromNode(node);
+			if (headingLevel) record.headingLevel = headingLevel;
+			const landmarkRole = inferLandmarkRole(node);
+			if (landmarkRole) record.landmarkRole = landmarkRole;
+			const focusIndex = focusIndexById.get(node.id);
+			if (focusIndex) record.focusIndex = focusIndex;
+			const kitId = inferKitComponentId((_node$componentName = node.componentName) !== null && _node$componentName !== void 0 ? _node$componentName : node.name, node.kitComponentId);
+			if (kitId) record.kitComponentId = kitId;
+			if (node.kitVariant) record.kitVariant = node.kitVariant;
+			if (node.notes) record.notes = node.notes;
+			nodeRecords[node.id] = record;
+		});
+		const criteria = {};
+		for (const finding of report.findings) for (const id of finding.criterionIds) {
+			var _criteria$id, _getCriterion$title, _getCriterion, _getCriterion$level, _getCriterion2;
+			const existing = (_criteria$id = criteria[id]) !== null && _criteria$id !== void 0 ? _criteria$id : {
+				id,
+				title: (_getCriterion$title = (_getCriterion = getCriterion(id)) === null || _getCriterion === void 0 ? void 0 : _getCriterion.title) !== null && _getCriterion$title !== void 0 ? _getCriterion$title : id,
+				level: (_getCriterion$level = (_getCriterion2 = getCriterion(id)) === null || _getCriterion2 === void 0 ? void 0 : _getCriterion2.level) !== null && _getCriterion$level !== void 0 ? _getCriterion$level : "unknown",
+				nodeIds: [],
+				issueIds: [],
+				outcomes: []
+			};
+			if (finding.nodeId && !existing.nodeIds.includes(finding.nodeId)) existing.nodeIds.push(finding.nodeId);
+			if (finding.outcome !== "pass" && !existing.issueIds.includes(finding.id)) existing.issueIds.push(finding.id);
+			if (!existing.outcomes.includes(finding.outcome)) existing.outcomes.push(finding.outcome);
+			criteria[id] = existing;
+		}
+		return {
+			id: document.id,
+			name: document.name,
+			pageName: document.pageName,
+			headings,
+			landmarks,
+			readingOrder,
+			focusOrder,
+			accessibleNames,
+			states,
+			keyboard,
+			issues,
+			nodes: nodeRecords,
+			criteria
+		};
+	}
+	function buildHandoffBundle(documents) {
+		var _documents$0$pageName, _documents$;
+		const frames = documents.map((document) => buildFrameSpec(document, runDesignChecks(document)));
+		return {
+			schemaVersion: HANDOFF_SCHEMA_VERSION,
+			schema: HANDOFF_SCHEMA_ID,
+			generator: "Practa11y Figma A11y Kit",
+			wcagVersion: "2.2",
+			pageName: (_documents$0$pageName = (_documents$ = documents[0]) === null || _documents$ === void 0 ? void 0 : _documents$.pageName) !== null && _documents$0$pageName !== void 0 ? _documents$0$pageName : "Page",
+			frames
+		};
+	}
+	// src/handoff/csv.ts
+	var JIRA_CSV_HEADERS = [
+		"Summary",
+		"Issue Type",
+		"Criterion",
+		"Level",
+		"Frame",
+		"Layer",
+		"Outcome",
+		"Suggested Fix",
+		"Description"
+	];
+	function escapeCsvField(value) {
+		if (/[",\r\n]/.test(value)) return `"${value.replace(/"/g, "\"\"")}"`;
+		return value;
+	}
+	function rowFor(issue) {
+		var _issue$nodeName;
+		const criterion = issue.criterionIds.join(" ");
+		const summary = `${criterion || "WCAG"} ${issue.title}`.trim();
+		const description = [
+			issue.detail,
+			issue.nodeName ? `Layer: ${issue.nodeName}` : "",
+			`Frame: ${issue.frameName}`
+		].filter(Boolean).join("\n");
+		return [
+			summary,
+			"Bug",
+			criterion,
+			issue.level,
+			issue.frameName,
+			(_issue$nodeName = issue.nodeName) !== null && _issue$nodeName !== void 0 ? _issue$nodeName : "",
+			issue.outcome,
+			issue.suggestedFix,
+			description
+		];
+	}
+	function renderJiraCsv(bundle) {
+		const rows = [JIRA_CSV_HEADERS.map((header) => escapeCsvField(header)).join(",")];
+		for (const frame of bundle.frames) for (const issue of frame.issues) rows.push(rowFor(issue).map((field) => escapeCsvField(field)).join(","));
+		return `${rows.join("\r\n")}\r\n`;
+	}
+	// src/handoff/schema.ts
+	var HANDOFF_JSON_SCHEMA = {
+		$id: HANDOFF_SCHEMA_ID,
+		$schema: "https://json-schema.org/draft/2020-12/schema",
+		title: "Practa11y Figma A11y Kit developer handoff",
+		description: "Machine-readable WCAG 2.2 handoff export. Frame nodes are keyed by Figma node id. Criteria are keyed by WCAG 2.2 success criterion id.",
+		type: "object",
+		required: [
+			"schemaVersion",
+			"schema",
+			"generator",
+			"wcagVersion",
+			"pageName",
+			"frames"
+		],
+		properties: {
+			schemaVersion: { const: HANDOFF_SCHEMA_VERSION },
+			schema: { const: HANDOFF_SCHEMA_ID },
+			generator: { const: "Practa11y Figma A11y Kit" },
+			wcagVersion: { const: "2.2" },
+			pageName: { type: "string" },
+			frames: {
+				type: "array",
+				items: { $ref: "#/$defs/frame" }
+			},
+			schemaDocument: { type: "object" }
+		},
+		$defs: {
+			frame: {
+				type: "object",
+				required: [
+					"id",
+					"name",
+					"pageName",
+					"headings",
+					"landmarks",
+					"readingOrder",
+					"focusOrder",
+					"accessibleNames",
+					"states",
+					"keyboard",
+					"issues",
+					"nodes",
+					"criteria"
+				],
+				properties: {
+					id: { type: "string" },
+					name: { type: "string" },
+					pageName: { type: "string" },
+					headings: { type: "array" },
+					landmarks: { type: "array" },
+					readingOrder: { type: "array" },
+					focusOrder: { type: "array" },
+					accessibleNames: { type: "array" },
+					states: { type: "array" },
+					keyboard: { type: "array" },
+					issues: {
+						type: "array",
+						items: { $ref: "#/$defs/issue" }
+					},
+					nodes: {
+						type: "object",
+						additionalProperties: { $ref: "#/$defs/node" },
+						description: "Keyed by Figma node id."
+					},
+					criteria: {
+						type: "object",
+						additionalProperties: { $ref: "#/$defs/criterion" },
+						description: "Keyed by WCAG 2.2 criterion id, for example 1.4.3."
+					}
+				}
+			},
+			node: {
+				type: "object",
+				required: [
+					"id",
+					"name",
+					"type",
+					"role",
+					"accessibleName",
+					"readingIndex",
+					"states",
+					"keyboard",
+					"criterionIds"
+				],
+				properties: {
+					id: { type: "string" },
+					name: { type: "string" },
+					type: { type: "string" },
+					role: { type: "string" },
+					accessibleName: { type: "string" },
+					headingLevel: {
+						type: "integer",
+						minimum: 1,
+						maximum: 6
+					},
+					landmarkRole: { type: "string" },
+					focusIndex: {
+						type: "integer",
+						minimum: 1
+					},
+					readingIndex: {
+						type: "integer",
+						minimum: 1
+					},
+					states: {
+						type: "array",
+						items: { type: "string" }
+					},
+					keyboard: {
+						type: "array",
+						items: { type: "string" }
+					},
+					kitComponentId: { type: "string" },
+					kitVariant: { type: "string" },
+					criterionIds: {
+						type: "array",
+						items: { type: "string" }
+					},
+					notes: { type: "string" }
+				}
+			},
+			criterion: {
+				type: "object",
+				required: [
+					"id",
+					"title",
+					"level",
+					"nodeIds",
+					"issueIds",
+					"outcomes"
+				],
+				properties: {
+					id: { type: "string" },
+					title: { type: "string" },
+					level: { enum: [
+						"A",
+						"AA",
+						"AAA",
+						"unknown"
+					] },
+					nodeIds: {
+						type: "array",
+						items: { type: "string" }
+					},
+					issueIds: {
+						type: "array",
+						items: { type: "string" }
+					},
+					outcomes: {
+						type: "array",
+						items: { enum: [
+							"pass",
+							"fail",
+							"needs-review"
+						] }
+					}
+				}
+			},
+			issue: {
+				type: "object",
+				required: [
+					"id",
+					"frameId",
+					"frameName",
+					"criterionIds",
+					"level",
+					"outcome",
+					"title",
+					"detail",
+					"suggestedFix"
+				],
+				properties: {
+					id: { type: "string" },
+					nodeId: { type: "string" },
+					nodeName: { type: "string" },
+					frameId: { type: "string" },
+					frameName: { type: "string" },
+					criterionIds: {
+						type: "array",
+						items: { type: "string" }
+					},
+					level: { enum: [
+						"A",
+						"AA",
+						"AAA",
+						"unknown"
+					] },
+					outcome: { enum: ["fail", "needs-review"] },
+					title: { type: "string" },
+					detail: { type: "string" },
+					suggestedFix: { type: "string" }
+				}
+			}
+		}
+	};
+	// src/handoff/json.ts
+	function renderJson(bundle) {
+		return `${JSON.stringify(_objectSpread2(_objectSpread2({}, bundle), {}, { schemaDocument: HANDOFF_JSON_SCHEMA }), null, 2)}\n`;
+	}
+	// src/handoff/markdown.ts
+	function listOrNone(items, empty) {
+		if (items.length === 0) return `- ${empty}`;
+		return items.map((item) => `- ${item}`).join("\n");
+	}
+	function renderFrameMarkdown(frame) {
+		const headingLines = frame.headings.map((item) => `H${item.level} ${item.text || item.nodeName} (\`${item.nodeId}\`)`);
+		const landmarkLines = frame.landmarks.map((item) => `${item.role}: ${item.label} (\`${item.nodeId}\`)`);
+		const readingLines = frame.readingOrder.map((item) => `${item.index}. ${item.name} — ${item.role} (\`${item.nodeId}\`)`);
+		const focusLines = frame.focusOrder.map((item) => `${item.index}. ${item.name} — ${item.role} (\`${item.nodeId}\`)`);
+		const nameLines = frame.accessibleNames.map((item) => `${item.accessibleName} — ${item.role} (\`${item.nodeId}\`)`);
+		const stateLines = frame.states.map((item) => `${item.name}: ${item.state} (\`${item.nodeId}\`)`);
+		const keyboardLines = frame.keyboard.map((item) => `${item.name}: ${item.keys.join(" ")} (\`${item.nodeId}\`)`);
+		const issueLines = frame.issues.map((item) => {
+			const criteria = item.criterionIds.join(", ") || "unmapped";
+			const layer = item.nodeName ? ` · ${item.nodeName}` : "";
+			return `**${item.outcome}** ${item.title} (${criteria}, ${item.level})${layer}\n  ${item.detail}\n  Fix: ${item.suggestedFix}`;
+		});
+		return [
+			`# ${frame.name}`,
+			"",
+			`Page: ${frame.pageName}`,
+			`Frame id: \`${frame.id}\``,
+			"",
+			"## Headings",
+			"",
+			listOrNone(headingLines, "No headings found."),
+			"",
+			"## Landmarks",
+			"",
+			listOrNone(landmarkLines, "No landmarks inferred from layer names."),
+			"",
+			"## Reading order",
+			"",
+			readingLines.length > 0 ? readingLines.join("\n") : "No visible layers.",
+			"",
+			"## Focus order",
+			"",
+			focusLines.length > 0 ? focusLines.join("\n") : "No keyboard stops inferred.",
+			"",
+			"## Accessible names",
+			"",
+			listOrNone(nameLines, "No named controls inferred."),
+			"",
+			"## States",
+			"",
+			listOrNone(stateLines, "No control states inferred."),
+			"",
+			"## Keyboard map",
+			"",
+			listOrNone(keyboardLines, "No keyboard notes inferred."),
+			"",
+			"## Open issues",
+			"",
+			issueLines.length > 0 ? issueLines.join("\n\n") : "No unresolved issues.",
+			""
+		].join("\n");
+	}
+	function renderMarkdown(bundle) {
+		return `${[
+			"# Practa11y developer handoff",
+			"",
+			`Schema ${bundle.schemaVersion} · WCAG ${bundle.wcagVersion} · ${bundle.pageName}`,
+			"",
+			"One specification per frame. Open issues are fail and needs-review findings from the local design checks.",
+			"",
+			""
+		].join("\n")}${bundle.frames.map(renderFrameMarkdown).join("\n---\n\n")}`;
+	}
+	// src/plugin/export-handoff.ts
+	function exportHandoff(format) {
+		const bundle = buildHandoffBundle(readDesignSelection());
+		const issueCount = bundle.frames.reduce((count, frame) => count + frame.issues.length, 0);
+		const stamp = "practa11y-handoff";
+		if (format === "markdown") return {
+			format,
+			filename: `${stamp}.md`,
+			mimeType: "text/markdown;charset=utf-8",
+			content: renderMarkdown(bundle),
+			frameCount: bundle.frames.length,
+			issueCount
+		};
+		if (format === "json") return {
+			format,
+			filename: `${stamp}.json`,
+			mimeType: "application/json;charset=utf-8",
+			content: renderJson(bundle),
+			frameCount: bundle.frames.length,
+			issueCount
+		};
+		return {
+			format: "csv",
+			filename: `${stamp}-jira.csv`,
+			mimeType: "text/csv;charset=utf-8",
+			content: renderJiraCsv(bundle),
+			frameCount: bundle.frames.length,
+			issueCount
 		};
 	}
 	// src/plugin/main.ts
@@ -6097,7 +7444,7 @@
 		});
 	}
 	figma.showUI(__html__, {
-		width: 460,
+		width: 500,
 		height: 780,
 		themeColors: true,
 		title: "Practa11y A11y Kit"
@@ -6177,6 +7524,38 @@
 					post({
 						type: "status",
 						message: `Design checks finished: ${report.counts.fail} fail, ${report.counts.needsReview} needs review, ${report.counts.pass} pass.`
+					});
+					break;
+				}
+				case "write-native-annotations": {
+					const result = await writeNativeAnnotations();
+					post({
+						type: "native-annotations-written",
+						written: result.written,
+						skipped: result.skipped,
+						categoryLabel: result.category.label,
+						categorySource: result.category.source
+					});
+					post({
+						type: "status",
+						message: `Wrote ${result.written} Dev Mode annotation${result.written === 1 ? "" : "s"} in the ${result.category.label} category.`
+					});
+					break;
+				}
+				case "export-handoff": {
+					const exported = exportHandoff(message.format === "json" || message.format === "csv" ? message.format : "markdown");
+					post({
+						type: "handoff-exported",
+						format: exported.format,
+						filename: exported.filename,
+						mimeType: exported.mimeType,
+						content: exported.content,
+						frameCount: exported.frameCount,
+						issueCount: exported.issueCount
+					});
+					post({
+						type: "status",
+						message: `Exported ${exported.frameCount} frame spec${exported.frameCount === 1 ? "" : "s"} as ${exported.format}.`
 					});
 					break;
 				}

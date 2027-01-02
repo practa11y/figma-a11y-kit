@@ -14,6 +14,11 @@ import type { ThemeName } from "../tokens/palette";
 import type { DesignNode } from "../checks/types";
 import { MOCK_SELECTION, PREVIEW_DOCUMENT } from "./mock";
 import { generateKitComponent } from "../kit/generate";
+import { buildHandoffBundle } from "../handoff/spec";
+import { renderJiraCsv } from "../handoff/csv";
+import { renderJson } from "../handoff/json";
+import { renderMarkdown } from "../handoff/markdown";
+import { planNativeAnnotations } from "../handoff/annotations";
 
 function findPreviewNode(nodes: DesignNode[], nodeId: string): DesignNode | undefined {
   for (const node of nodes) {
@@ -172,6 +177,50 @@ function createPreviewBridge(): CanvasBridge {
           emit({
             type: "status",
             message: `Design checks finished: ${report.counts.fail} fail, ${report.counts.needsReview} needs review, ${report.counts.pass} pass.`,
+          });
+          break;
+        }
+        case "write-native-annotations": {
+          const drafts = planNativeAnnotations(PREVIEW_DOCUMENT, runDesignChecks(PREVIEW_DOCUMENT));
+          emit({
+            type: "native-annotations-written",
+            written: drafts.length,
+            skipped: 0,
+            categoryLabel: "Accessibility",
+            categorySource: "preset-accessibility",
+          });
+          emit({
+            type: "status",
+            message: `Preview prepared ${drafts.length} Dev Mode annotations. In Figma these are written on the layers themselves.`,
+          });
+          break;
+        }
+        case "export-handoff": {
+          const bundle = buildHandoffBundle([PREVIEW_DOCUMENT]);
+          const issueCount = bundle.frames.reduce((count, frame) => count + frame.issues.length, 0);
+          const format = message.format;
+          const content =
+            format === "json" ? renderJson(bundle) : format === "csv" ? renderJiraCsv(bundle) : renderMarkdown(bundle);
+          const filename =
+            format === "json" ? "practa11y-handoff.json" : format === "csv" ? "practa11y-handoff-jira.csv" : "practa11y-handoff.md";
+          const mimeType =
+            format === "json"
+              ? "application/json;charset=utf-8"
+              : format === "csv"
+                ? "text/csv;charset=utf-8"
+                : "text/markdown;charset=utf-8";
+          emit({
+            type: "handoff-exported",
+            format,
+            filename,
+            mimeType,
+            content,
+            frameCount: bundle.frames.length,
+            issueCount,
+          });
+          emit({
+            type: "status",
+            message: `Preview exported ${bundle.frames.length} frame spec as ${format}.`,
           });
           break;
         }
