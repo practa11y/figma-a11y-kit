@@ -30,7 +30,7 @@ export function isDesignDocument(value: unknown): value is DesignDocument {
 }
 
 export function documentFromNode(node: DesignNode, pageName = "Page"): DesignDocument {
-  return {
+  const document: DesignDocument = {
     id: node.id,
     name: node.name,
     pageName,
@@ -39,6 +39,16 @@ export function documentFromNode(node: DesignNode, pageName = "Page"): DesignDoc
     fills: node.fills,
     children: node.children,
   };
+  if (node.notes) {
+    document.notes = node.notes;
+  }
+  if (node.kitComponentId) {
+    document.kitComponentId = node.kitComponentId;
+  }
+  if (node.kitVariant) {
+    document.kitVariant = node.kitVariant;
+  }
+  return document;
 }
 
 export function normalizeDocuments(input: DesignDocument | DesignNode | DesignDocument[] | DesignNode[]): DesignDocument[] {

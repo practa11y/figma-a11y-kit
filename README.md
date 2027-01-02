@@ -2,7 +2,7 @@
 
 Original Practa11y kit for design-time accessibility annotation and WCAG 2.2 lookup. Designers stamp landmarks, headings, focus order, screen reader speech, media notes, target size, and contrast onto a dedicated **Practa11y Annotations** layer. Source frames stay untouched.
 
-This repository now includes Phase 1 foundation work, Phase 2 live design-time checks, the Phase 3 accessible form and navigation kit, and the Phase 4 interactive and disclosure pattern kit. The plugin runs locally, with no network access.
+This repository now includes Phase 1 foundation work, Phase 2 live design-time checks, the Phase 3 accessible form and navigation kit, the Phase 4 interactive and disclosure pattern kit, and Phase 5 developer handoff. The plugin runs locally, with no network access.
 
 ## Phase roadmap
 
@@ -12,7 +12,7 @@ This repository now includes Phase 1 foundation work, Phase 2 live design-time c
 | **2. Design-time checks** | Live WCAG 2.2 audits for contrast, target size, focus, headings, dragging, and authentication |
 | **3. Kit library** | Insertable form and navigation components, variants, and annotation stamps |
 | **4. Pattern recipes** | Insertable interactive and disclosure patterns with ARIA and keyboard handoff specs |
-| 5. Developer handoff | Spec export for engineering tickets and implementation notes |
+| **5. Developer handoff** | Native Dev Mode annotations, Markdown / JSON / Jira CSV export, and Code Connect mappings |
 | 6. Team workflow | Shared review states, documentation, and release packaging |
 
 ## What Phase 1 includes
@@ -56,6 +56,17 @@ This repository now includes Phase 1 foundation work, Phase 2 live design-time c
 
 Phase 4 documents runtime behaviour in the generated frames and Kit tab. Figma cannot execute focus traps, live regions, or typeahead, so those requirements stay as handoff notes for engineering.
 
+## What Phase 5 includes
+
+- Native Dev Mode annotations written on the layers themselves, using the file Accessibility category when one exists
+- Re-running annotation updates the Practa11y note on each layer instead of adding a second copy
+- One-click export of Markdown, JSON, and Jira CSV handoff specs
+- Code Connect mappings from kit components to `@practa11y/accessible-components`, shown in the Handoff tab and in the layer annotations
+- Practa11y Checker links for verifying the built page
+- Practa11y open-P logo in the plugin header
+
+`@practa11y/accessible-components` is not on the public npm registry. Code Connect mappings in this repository are source files. They are not published to Figma Dev Mode until a team publishes them. See [docs/phase-5.md](./docs/phase-5.md), [docs/export-schema.md](./docs/export-schema.md), and [docs/code-connect.md](./docs/code-connect.md).
+
 ## Load the plugin in Figma Desktop
 
 1. Install dependencies and build:
@@ -69,7 +80,7 @@ Phase 4 documents runtime behaviour in the generated frames and Kit tab. Figma c
 3. Choose this repository’s `manifest.json`.
 4. Run **Practa11y A11y Kit**.
 
-Annotation stamps are written to the `Practa11y Annotations` layer. Kit components are inserted as separate frames on the current page. Source frames stay unchanged. Dev Mode can inspect and run checks. Stamp and kit insertion need Design Mode.
+Annotation stamps are written to the `Practa11y Annotations` layer. Kit components are inserted as separate frames on the current page. Source frames stay unchanged except when you choose **Write Dev Mode annotations**, which writes notes onto the selected layers. Dev Mode can inspect, run checks, and read those notes. Stamp insertion, kit insertion, and annotation writing need Design Mode.
 
 ## Browser preview
 
@@ -101,7 +112,7 @@ Open the local Vite URL. Preview mode uses a sample checkout frame and a mock an
 3. Run `npm run typecheck`, `npm test`, `npm run lint`, and `npm run build`.
 4. Open a pull request that explains the designer or developer outcome.
 
-Please include tests for contrast math, target size, heading order, catalog data, messages, stamp specs, live design-check fixtures, or kit component generators when those areas change.
+Please include tests for contrast math, target size, heading order, catalog data, messages, stamp specs, live design-check fixtures, kit component generators, annotation merge logic, or handoff exporters when those areas change.
 
 ## License
 

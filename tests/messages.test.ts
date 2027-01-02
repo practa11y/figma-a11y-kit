@@ -55,6 +55,31 @@ describe("message protocol", () => {
     );
   });
 
+  it("round-trips handoff annotation and export messages", () => {
+    expect(isUiToPluginMessage({ type: "write-native-annotations" })).toBe(true);
+    expect(isUiToPluginMessage({ type: "export-handoff", format: "csv" })).toBe(true);
+    expect(
+      isPluginToUiMessage({
+        type: "native-annotations-written",
+        written: 3,
+        skipped: 0,
+        categoryLabel: "Accessibility",
+        categorySource: "preset-accessibility",
+      }),
+    ).toBe(true);
+    const exported = {
+      type: "handoff-exported" as const,
+      format: "markdown" as const,
+      filename: "practa11y-handoff.md",
+      mimeType: "text/markdown;charset=utf-8",
+      content: "# Spec",
+      frameCount: 1,
+      issueCount: 2,
+    };
+    expect(isPluginToUiMessage(exported)).toBe(true);
+    expect(deserializeMessage(serializeMessage(exported))).toEqual(exported);
+  });
+
   it("round-trips design-check and focus-node messages", () => {
     expect(isUiToPluginMessage({ type: "run-design-checks" })).toBe(true);
     expect(isUiToPluginMessage({ type: "focus-node", nodeId: "12:4" })).toBe(true);
